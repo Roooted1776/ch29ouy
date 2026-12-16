@@ -162,6 +162,14 @@ describe('task-events function: typed fields and length caps', () => {
     expect(fake.state.events).toEqual([]);
   });
 
+  it('accepts the review seats audits, security and director', async () => {
+    for (const seat of ['audits', 'security', 'director']) {
+      expect((await call({ ...GOOD, from_agent: seat }, 'admin-token')).status).toBe(200);
+      expect((await call({ ...GOOD, to_agent: seat }, 'admin-token')).status).toBe(200);
+    }
+    expect((await call({ ...GOOD, from_agent: 'Audits' }, 'admin-token')).status).toBe(400);
+  });
+
   it('refuses a body over 1 KB', async () => {
     const r = await call(JSON.stringify(GOOD) + ' '.repeat(1100), 'admin-token');
     expect(r.status).toBe(413);

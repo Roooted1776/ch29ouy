@@ -185,6 +185,11 @@ insert into public.task_events (created_by, task_id, step, from_agent, to_agent,
   ('11111111-1111-1111-1111-111111111111', 't1', 'handoff', 'grokbot', 'claude', 120, 'handoff');
 select tests.refused($$insert into public.task_events (task_id, step, from_agent, to_agent, words, status)
   values ('t2', 'x', 'grokbot', 'stranger', 1, 'done')$$, 'a task event from an unknown agent');
+-- Review seats (migration task_events_review_seats): audits, security and director are allowed.
+insert into public.task_events (task_id, step, from_agent, to_agent, words, status) values
+  ('t4', 'review', 'audits', 'security', 0, 'done'),
+  ('t4', 'review', 'security', 'director', 0, 'done');
+delete from public.task_events where task_id = 't4';
 select tests.refused($$insert into public.task_events (task_id, step, from_agent, to_agent, words, status)
   values ('t2', 'x', 'grokbot', 'claude', 100001, 'done')$$, 'a task event over the word cap');
 select tests.refused($$insert into public.task_events (task_id, step, from_agent, to_agent, words, status)

@@ -37,6 +37,9 @@ export const AGENT_IDS = [
   'chatgpt',
   'perplexity',
   'muse',
+  'audits',
+  'security',
+  'director',
 ] as const;
 export const STATUSES = ['start', 'handoff', 'done', 'error'] as const;
 const FIELDS = new Set(['task_id', 'step', 'from_agent', 'to_agent', 'words', 'status']);
