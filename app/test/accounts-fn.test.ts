@@ -283,28 +283,34 @@ describe('accounts function: removing accounts', () => {
 });
 
 describe('accounts function: browser origins', () => {
-  it('allows GitHub Pages and redeemed.live, refuses other sites', async () => {
+  it('allows the https Brain pages, refuses http live origins, null and other sites', async () => {
+    for (const origin of ['https://roooted1776.github.io', 'https://redeemed.live', 'https://www.redeemed.live']) {
+      const res = await options(origin);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('access-control-allow-origin')).toBe(origin);
+    }
     for (const origin of [
-      'https://roooted1776.github.io',
       'http://roooted1776.github.io',
-      'https://redeemed.live',
-      'https://www.redeemed.live',
+      'http://redeemed.live',
+      'http://www.redeemed.live',
+      'null',
+      'https://evil.example',
     ]) {
       const res = await options(origin);
       expect(res.status).toBe(200);
-      expect(res.headers.get('access-control-allow-origin')).toBe(origin);
+      expect(res.headers.get('access-control-allow-origin')).toBeNull();
     }
-    const blocked = await options('https://evil.example');
-    expect(blocked.status).toBe(200);
-    expect(blocked.headers.get('access-control-allow-origin')).toBeNull();
   });
 
-  it('allows null and localhost origins for local runs and desktop file opening', async () => {
-    for (const origin of ['null', 'http://localhost:5173', 'http://127.0.0.1:5173']) {
-      const res = await options(origin);
-      expect(res.status).toBe(200);
-      expect(res.headers.get('access-control-allow-origin')).toBe(origin);
+  it('allows localhost origins only for local runs (BRAIN_LOCAL_DEV=1)', async () => {
+    for (const origin of ['http://localhost:5173', 'http://127.0.0.1:5173']) {
+      expect((await options(origin)).headers.get('access-control-allow-origin')).toBeNull();
     }
+    fake.state.localDev = '1';
+    for (const origin of ['http://localhost:5173', 'http://127.0.0.1:5173']) {
+      expect((await options(origin)).headers.get('access-control-allow-origin')).toBe(origin);
+    }
+    expect((await options('null')).headers.get('access-control-allow-origin')).toBeNull();
   });
 });
 
