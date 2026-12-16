@@ -186,18 +186,25 @@ describe('task-events function: browser origins', () => {
       'access-control-allow-origin',
     );
 
-  it('allows the live Brain pages, local dev and null, refuses other sites', async () => {
-    for (const o of [
-      'https://roooted1776.github.io',
-      'http://roooted1776.github.io',
-      'https://redeemed.live',
-      'https://www.redeemed.live',
-      'http://localhost:5173',
-      'http://127.0.0.1:5173',
-      'null',
-    ])
+  it('allows the https Brain pages, refuses http live origins, null and other sites', async () => {
+    for (const o of ['https://roooted1776.github.io', 'https://redeemed.live', 'https://www.redeemed.live'])
       expect(await allow(o)).toBe(o);
-    for (const o of ['https://evil.example', 'https://other-site.com']) expect(await allow(o)).toBeNull();
+    for (const o of [
+      'http://roooted1776.github.io',
+      'http://redeemed.live',
+      'http://www.redeemed.live',
+      'null',
+      'https://evil.example',
+      'https://other-site.com',
+    ])
+      expect(await allow(o)).toBeNull();
+  });
+
+  it('allows localhost origins only for local runs (BRAIN_LOCAL_DEV=1)', async () => {
+    for (const o of ['http://localhost:5173', 'http://127.0.0.1:5173']) expect(await allow(o)).toBeNull();
+    fake.state.localDev = '1';
+    for (const o of ['http://localhost:5173', 'http://127.0.0.1:5173']) expect(await allow(o)).toBe(o);
+    expect(await allow('null')).toBeNull();
   });
 });
 
