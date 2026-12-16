@@ -121,6 +121,17 @@ export async function readAudit(limit = 60, d: Db = db()): Promise<AuditEvent[]>
   }));
 }
 
+// Team board: newest task_events rows, read-only. Row-level security lets only a signed-in admin read them.
+export async function readTaskEvents(limit = 200, d: Db = db()): Promise<import('./team-board').TaskEvent[]> {
+  const { data, error } = await d
+    .from('task_events')
+    .select('id, created_at, task_id, step, from_agent, to_agent, status')
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw new CloudError(`The team board could not be read: ${why(error)}`);
+  return (data || []) as import('./team-board').TaskEvent[];
+}
+
 // Only ciphertext leaves the tab. Compare-and-swap prevents silent overwrites from another admin.
 export async function loadVault() {
   const { data, error } = await db().from('vaults').select('envelope, rev').eq('id', 1).single();

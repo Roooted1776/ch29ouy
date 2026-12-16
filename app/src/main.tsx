@@ -7,6 +7,7 @@ import './access.css';
 import './chat.css';
 import './theme.css';
 import './compact.css';
+import './team-board.css';
 import './tidal-bg';
 
 // Guard against Drei Html unmount race condition where React 19 detaches DOM before Drei finishes unmount
