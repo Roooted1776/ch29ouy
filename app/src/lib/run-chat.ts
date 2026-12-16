@@ -272,7 +272,7 @@ const who = (from: string): string => (from === 'owner' ? 'Owner' : (AGENT[from 
  * Side chat: after the lead reply, up to SIDE_CHAT_PER_MESSAGE short lines from teammates picked by relevance and
  * personality, each seeing everything said so far, so they answer Owner or each other freely, only while banter is on.
  * Web search follows the Settings switch, like tasks; a provider without a search tool says so. Each line is one call inside the
- * page's call cap (AGENTS.md: the 9-call maximum stays). A failed line ends it quietly; nothing is filled in.
+ * page's call cap (the 9-call maximum stays). A failed line ends it quietly; nothing is filled in.
  * As a stand-in (the lead ran out of credit), one teammate answers Owner instead, whatever the switch says.
  */
 async function sideChat(
