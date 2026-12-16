@@ -1,8 +1,21 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useAuth } from './auth-store';
 import { randomizeMoods } from './lib/personality';
 import { Login, Setup } from './components/Access';
 import Home from './components/Home';
+import TeamBoard from './components/TeamBoard';
+
+/** The team board lives at #team-board. It is admin-only; signed-out visitors see only "Private." and a Sign in link. */
+export const BOARD_HASH = '#team-board';
+function useHash() {
+  const [hash, setHash] = useState(() => globalThis.location?.hash ?? '');
+  useEffect(() => {
+    const on = () => setHash(globalThis.location?.hash ?? '');
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return hash;
+}
 
 const BrainScene = lazy(() => import('./components/BrainScene'));
 
@@ -13,6 +26,9 @@ export default function App() {
   const phase = useAuth(s => s.phase);
   const ready = useAuth(s => s.ready);
   const error = useAuth(s => s.error);
+  const user = useAuth(s => s.user);
+  const board = useHash() === BOARD_HASH;
+  const [boardSignIn, setBoardSignIn] = useState(false);
   useEffect(() => {
     void useAuth.getState().init();
   }, []);
@@ -22,6 +38,19 @@ export default function App() {
     document.documentElement.classList.toggle('signed-in', phase === 'app');
     if (phase === 'app') randomizeMoods();
   }, [phase]);
+  if (board && phase === 'app' && user?.role === 'admin') return <TeamBoard />;
+  if (board && !(boardSignIn && ready)) {
+    // Signed out (or still connecting): no rows, no sample or cached data.
+    if (phase === 'app') return null;
+    return (
+      <main className="team-private">
+        <p>Private.</p>
+        <button type="button" className="tb-signin" onClick={() => setBoardSignIn(true)}>
+          Sign in
+        </button>
+      </main>
+    );
+  }
   if (phase === 'app')
     return (
       <>
