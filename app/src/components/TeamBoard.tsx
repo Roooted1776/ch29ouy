@@ -40,7 +40,7 @@ export default function TeamBoard() {
           setError('');
         },
         () => {
-          if (alive) setError('The team board could not be loaded.');
+          if (alive) setError("Couldn't load updates. Trying again.");
         },
       );
     void load();

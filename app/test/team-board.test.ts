@@ -52,7 +52,37 @@ describe('team board', () => {
       row('ios-36', 'review', 'claude', 'claude', 'done', 2),
     ]);
     expect(one[0].review).toEqual({ audits: false, security: false });
-    expect(one[0].badge).toBe('Waiting on review');
+    expect(one[0].badge).toBe('Waiting on Audits and Security');
+  });
+
+  it('in Review, names the check that is still missing', () => {
+    const auditsOnly = buildCards([
+      row('ios-31', 'review', 'cursor', 'claude', 'handoff', 1),
+      row('ios-31', 'review', 'audits', 'claude', 'done', 2),
+    ]);
+    expect(auditsOnly[0].review).toEqual({ audits: true, security: false });
+    expect(auditsOnly[0].badge).toBe('Waiting on Security');
+    const securityOnly = buildCards([
+      row('ios-32', 'review', 'cursor', 'claude', 'handoff', 3),
+      row('ios-32', 'review', 'security', 'claude', 'done', 4),
+    ]);
+    expect(securityOnly[0].review).toEqual({ audits: false, security: true });
+    expect(securityOnly[0].badge).toBe('Waiting on Audits');
+    const both = buildCards([
+      row('ios-33', 'review', 'audits', 'security', 'done', 5),
+      row('ios-33', 'review', 'security', 'claude', 'done', 6),
+    ]);
+    expect(both[0].review).toEqual({ audits: true, security: true });
+    expect(both[0].badge).toBe('Passed');
+  });
+
+  it('in Review, a done row only fills the check of the seat that wrote it (from_agent)', () => {
+    const cards = buildCards([
+      row('ios-34', 'review', 'cursor', 'claude', 'handoff', 1),
+      row('ios-34', 'review', 'claude', 'audits', 'done', 2),
+    ]);
+    expect(cards[0].review).toEqual({ audits: false, security: false });
+    expect(cards[0].badge).toBe('Waiting on Audits and Security');
   });
 
   it('counts cards per worker and marks a worker with a Working card', () => {

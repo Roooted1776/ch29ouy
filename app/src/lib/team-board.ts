@@ -97,15 +97,19 @@ export function buildCards(rows: TaskEvent[]): Card[] {
     if (!isStep(newest.step)) continue;
     const holder = newest.status === 'start' ? newest.from_agent : newest.to_agent;
     // A reviewer's check is filled by its own "done" row at step review.
+    // Only the seat that wrote the row counts, so a handoff *to* a reviewer does not fill its check.
     const reviewedBy = (seat: string) =>
-      sorted.some(r => r.step === 'review' && r.status === 'done' && (r.from_agent === seat || r.to_agent === seat));
+      sorted.some(r => r.step === 'review' && r.status === 'done' && r.from_agent === seat);
     const review = newest.step === 'review' ? { audits: reviewedBy('audits'), security: reviewedBy('security') } : null;
     let badge: string;
     if (newest.status === 'start') badge = 'Working';
     else if (newest.status === 'handoff') badge = `Waiting on ${seatName(newest.to_agent)}`;
     else if (newest.status === 'error') badge = 'Needs fix';
     else if (newest.status === 'done')
-      badge = review && !(review.audits && review.security) ? 'Waiting on review' : 'Passed';
+      badge =
+        review && !(review.audits && review.security)
+          ? `Waiting on ${[!review.audits && 'Audits', !review.security && 'Security'].filter(Boolean).join(' and ')}`
+          : 'Passed';
     else badge = newest.status;
     cards.push({
       taskId,

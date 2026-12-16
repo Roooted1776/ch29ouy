@@ -64,4 +64,14 @@ describe('team board access', () => {
     expect(build.textContent).toContain('#33');
     expect(screen.queryByRole('link')).toBeNull();
   });
+
+  it('admin at #team-board: a failed load shows only "Couldn\'t load updates. Trying again."', async () => {
+    location.hash = '#team-board';
+    reads.mockRejectedValue(new Error('The team board could not be read: relation "task_events" does not exist'));
+    useAuth.setState({ phase: 'app', ready: true, user: { id: 'u1', name: 'Owner', role: 'admin' } });
+    render(<App />);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe("Couldn't load updates. Trying again.");
+    expect(screen.queryByText(/does not exist/)).toBeNull();
+  });
 });
