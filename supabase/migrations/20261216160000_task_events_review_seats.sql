@@ -7,6 +7,7 @@
 --
 -- Undo (down), run by the Director only if this must be rolled back. It fails if any row already
 -- names audits, security or director; delete or reassign those rows first.
+--   begin;
 --   do $$
 --   declare c record;
 --   begin
@@ -25,6 +26,8 @@
 --     ('grokbot','grok','claude','xcode','gemini','cursor','copilot','chatgpt','perplexity','muse'));
 --   alter table public.task_events add constraint task_events_to_agent_check check (to_agent in
 --     ('grokbot','grok','claude','xcode','gemini','cursor','copilot','chatgpt','perplexity','muse'));
+--   commit;
+--   If any rows name audits, security or director, the whole undo rolls back and nothing changes.
 
 do $$
 declare c record;
