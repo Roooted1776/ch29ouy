@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // Brain headless sync: an agent on its own machine, with no Brain page open, pulls team memory before a
-// task and pushes its session and what it learned after, in the app's exact formats. See AGENTS.md
-// "Headless agent sync". Node 22+, no packages.
+// task and pushes its session and what it learned after, in the app's exact formats. Node 22+, no packages.
 //
 // Sign-in: an admin Brain account, from the environment only (never a file, never a chat):
 //   BRAIN_ADMIN_NAME, BRAIN_ADMIN_PASSCODE

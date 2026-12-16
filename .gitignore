@@ -18,3 +18,6 @@ __pycache__/
 # Private memory imports: keep off GitHub (public repo).
 brain-import.json
 brain-memory-summary.md
+
+# Agent working notes stay local.
+.agents/teamwork/
