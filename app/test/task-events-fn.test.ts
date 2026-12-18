@@ -40,7 +40,7 @@ const fake = vi.hoisted(() => {
       if (name === 'prune_task_events' && state.pruneFails)
         return { data: null, error: { message: 'boom secret detail' } };
       if (name === 'prune_task_events') {
-        const cutoff = Date.now() - 7 * 24 * 3600 * 1000;
+        const cutoff = Date.now() - 12 * 3600 * 1000;
         state.events = state.events.filter(e => (e.created_at as number) >= cutoff);
       }
       return { data: null, error: null };
@@ -177,11 +177,11 @@ describe('task-events function: typed fields and length caps', () => {
   });
 });
 
-describe('task-events function: 7-day retention', () => {
-  it('each write removes rows older than 7 days and keeps fresh ones', async () => {
-    const day = 24 * 3600 * 1000;
-    fake.state.events.push({ ...GOOD, task_id: 'old', created_at: Date.now() - 8 * day });
-    fake.state.events.push({ ...GOOD, task_id: 'recent', created_at: Date.now() - 6 * day });
+describe('task-events function: 12-hour retention', () => {
+  it('each write removes rows older than 12 hours and keeps fresh ones', async () => {
+    const hour = 3600 * 1000;
+    fake.state.events.push({ ...GOOD, task_id: 'old', created_at: Date.now() - 13 * hour });
+    fake.state.events.push({ ...GOOD, task_id: 'recent', created_at: Date.now() - 11 * hour });
     expect((await call(GOOD, 'admin-token')).status).toBe(200);
     expect(fake.state.calls).toContain('rpc prune_task_events');
     expect(fake.state.events.map(e => e.task_id)).toEqual(['recent', 't1']);

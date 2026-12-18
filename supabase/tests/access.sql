@@ -219,11 +219,11 @@ select tests.refused('update public.task_events set words = 9', 'admin rewrites 
 select tests.refused('delete from public.task_events', 'admin deletes the live feed directly');
 reset role;
 set request.jwt.claims = '';
--- 7-day retention: an 8-day-old row is removed, a fresh one is kept.
+-- 12-hour retention: a 13-hour-old row is removed, a fresh one is kept.
 insert into public.task_events (task_id, step, from_agent, to_agent, words, status, created_at) values
-  ('old', 'handoff', 'grok', 'claude', 5, 'done', now() - interval '8 days');
+  ('old', 'handoff', 'grok', 'claude', 5, 'done', now() - interval '13 hours');
 select public.prune_task_events();
-select tests.count_is($$select 1 from public.task_events where task_id = 'old'$$, 0, 'rows older than 7 days are pruned');
+select tests.count_is($$select 1 from public.task_events where task_id = 'old'$$, 0, 'rows older than 12 hours are pruned');
 select tests.count_is($$select 1 from public.task_events where task_id = 't1'$$, 1, 'fresh rows are kept');
 -- Daily cleanup job: present wherever pg_cron exists (live Supabase); skipped on plain Postgres.
 do $$
