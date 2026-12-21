@@ -566,6 +566,13 @@
   font-size: 11px;
   color: #9aa3b8;
 }
+.memory-day-row td {
+  padding-top: 10px;
+  border: 0;
+}
+.memory-day-row .memory-day-h {
+  margin: 0;
+}
 .yesterday-tab {
   position: absolute;
   top: 12px;

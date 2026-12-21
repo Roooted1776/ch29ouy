@@ -10,6 +10,20 @@ const viewports = [
   { width: 844, height: 390, name: 'phone-landscape' },
 ] as const;
 
+async function assertSearchAndYesterdayDoNotOverlap(page: import('@playwright/test').Page) {
+  const search = page.locator('.search-bar');
+  const yesterday = page.getByRole('region', { name: 'Yesterday' });
+  await expect(search).toBeVisible();
+  await expect(yesterday).toBeVisible();
+  const a = await search.boundingBox();
+  const b = await yesterday.boundingBox();
+  expect(a).toBeTruthy();
+  expect(b).toBeTruthy();
+  const overlap =
+    a!.x < b!.x + b!.width && b!.x < a!.x + a!.width && a!.y < b!.y + b!.height && b!.y < a!.y + a!.height;
+  expect(overlap, 'SearchBar and Yesterday panel overlap').toBe(false);
+}
+
 async function overflow(page: import('@playwright/test').Page) {
   return page.evaluate(() => {
     const doc = document.documentElement;
@@ -34,6 +48,7 @@ for (const vp of viewports) {
     await page.getByRole('button', { name: 'Create admin' }).click();
     await page.getByRole('main', { name: 'Brain view' }).waitFor({ timeout: 120000 });
     await page.getByRole('region', { name: 'Yesterday' }).waitFor({ timeout: 30000 });
+    await assertSearchAndYesterdayDoNotOverlap(page);
     let o = await overflow(page);
     expect(o.docX, 'horizontal doc overflow').toBeLessThanOrEqual(1);
     expect(o.bodyX, 'horizontal body overflow').toBeLessThanOrEqual(1);

@@ -700,8 +700,7 @@ export const useStore = create<State>()((set, get) => {
       if (!get().mem.inbox.length) {
         if (!auto)
           set({
-            status:
-              'Dream: nothing is queued (add a key to file inbox items, or wait for yesterday’s sessions to land).',
+            status: 'Nothing new to file yet.',
           });
         return;
       }

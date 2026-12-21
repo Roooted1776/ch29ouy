@@ -712,6 +712,13 @@ body,
     height: 28px !important;
     padding: 2px 10px;
   }
+  /* Yesterday sits under the top search row so they do not overlap. */
+  .yesterday-panel,
+  .yesterday-tab {
+    top: calc(max(2px, env(safe-area-inset-top, 0px)) + 38px) !important;
+    left: 3px !important;
+    width: min(360px, calc(100vw - 6px)) !important;
+  }
   .view-tools button {
     height: 32px !important;
   }

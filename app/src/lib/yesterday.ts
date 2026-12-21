@@ -1,11 +1,16 @@
-import { plainNote, type Entry, type Mem } from './memory';
-import { etDateKey, etDayStartUtc, etYesterdayRange, formatEt } from './et-time';
+import { plainNote, type Entry, type Mem, type Session } from './memory';
+import { etDateKey, etDayStartUtc, etMidnightUtc, etYesterdayRange, formatEt } from './et-time';
 
 export interface YesterdayLine {
   project: string;
   text: string;
   ts: number;
   again?: boolean;
+}
+
+export interface YesterdaySummary {
+  lines: YesterdayLine[];
+  hasMore: boolean;
 }
 
 function projectOf(e: Entry): string {
@@ -16,19 +21,60 @@ function topicKey(text: string): string {
   return text.toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 48);
 }
 
-/** Highlights for the Yesterday panel (5–7 lines before "Show more"). */
-export function buildYesterdaySummary(mem: Mem, now = Date.now(), limit = 7): YesterdayLine[] {
-  const { start, end } = etYesterdayRange(now);
-  const lines: YesterdayLine[] = [];
-  const seenTopics = new Map<string, number>();
+function recurrenceKey(project: string, text: string): string {
+  return `${project.trim() || 'Brain'}:${topicKey(text)}`;
+}
+
+/** Sessions that should not appear in Yesterday (huddles, GitHub feed dumps). */
+export function skipYesterdaySession(s: Session): boolean {
+  const q = s.q?.trim() || '';
+  if (q.startsWith('Team huddle:')) return true;
+  if (q.includes('[Brain] GitHub:')) return true;
+  return false;
+}
+
+function sessionYesterdayText(s: Session): string {
+  if (s.sum?.trim()) return s.sum.trim().slice(0, 120);
+  let q = s.q?.trim() || '';
+  q = q.replace(/^(Chat|Task):\s*/i, '');
+  return q.slice(0, 120);
+}
+
+/** Distinct ET days in the last 7 days on which a project/topic appeared. */
+export function recurrenceDayCounts(mem: Mem, now = Date.now()): Map<string, Set<string>> {
+  const weekStart = etDayStartUtc(now, 6);
+  const map = new Map<string, Set<string>>();
+  const mark = (key: string, ts: number) => {
+    if (ts < weekStart) return;
+    const day = etDateKey(ts);
+    if (!map.has(key)) map.set(key, new Set());
+    map.get(key)!.add(day);
+  };
 
   for (const s of mem.sessions) {
-    if (s.ts < start || s.ts >= end) continue;
+    if (s.ts < weekStart || skipYesterdaySession(s)) continue;
     const proj = s.project?.trim() || 'Brain';
-    const text = s.sum?.trim() || (s.kind === 'chat' ? `Chat: ${s.q}` : `Task: ${s.q}`).slice(0, 120);
-    lines.push({ project: proj, text, ts: s.ts });
-    const k = topicKey(text);
-    seenTopics.set(k, (seenTopics.get(k) || 0) + 1);
+    mark(recurrenceKey(proj, sessionYesterdayText(s)), s.ts);
+  }
+
+  for (const e of mem.entries) {
+    const ts = e.seen || e.created;
+    if (ts < weekStart || e.status === 'stale') continue;
+    if (!e.key.startsWith('ai:') && !e.manual && !e.key.startsWith('project:')) continue;
+    const text = `New page: ${e.title}`;
+    mark(recurrenceKey(projectOf(e), text), ts);
+  }
+  return map;
+}
+
+function collectYesterdayLines(mem: Mem, now = Date.now()): YesterdayLine[] {
+  const { start, end } = etYesterdayRange(now);
+  const lines: YesterdayLine[] = [];
+
+  for (const s of mem.sessions) {
+    if (s.ts < start || s.ts >= end || skipYesterdaySession(s)) continue;
+    const proj = s.project?.trim() || 'Brain';
+    lines.push({ project: proj, text: sessionYesterdayText(s), ts: s.ts });
   }
 
   for (const e of mem.entries) {
@@ -42,19 +88,39 @@ export function buildYesterdaySummary(mem: Mem, now = Date.now(), limit = 7): Ye
   }
 
   lines.sort((a, b) => b.ts - a.ts);
-  const week = now - 7 * 86400_000;
+  const recur = recurrenceDayCounts(mem, now);
   for (const line of lines) {
-    const k = topicKey(line.text);
-    const hits = mem.entries.filter(
-      e => e.seen >= week && (e.kws?.some(w => line.text.toLowerCase().includes(w)) || e.title.length > 3),
-    ).length;
-    if ((seenTopics.get(k) || 0) > 1 || hits >= 2) line.again = true;
+    const days = recur.get(recurrenceKey(line.project, line.text));
+    if (days && days.size >= 2) line.again = true;
   }
-  return lines.slice(0, limit);
+  return lines;
+}
+
+/** Highlights for the Yesterday panel (5–7 lines before "Show more"). */
+export function buildYesterdaySummary(mem: Mem, now = Date.now(), limit = 7): YesterdayLine[] {
+  return collectYesterdayLines(mem, now).slice(0, limit);
 }
 
 export function buildYesterdayAll(mem: Mem, now = Date.now()): YesterdayLine[] {
-  return buildYesterdaySummary(mem, now, 200);
+  return collectYesterdayLines(mem, now);
+}
+
+export function buildYesterdayPanel(mem: Mem, now = Date.now(), limit = 7): YesterdaySummary {
+  const all = collectYesterdayLines(mem, now);
+  return { lines: all.slice(0, limit), hasMore: all.length > limit };
+}
+
+/** Friendly ET label for memory list day headings. */
+export function formatEtDayHeading(ymd: string, now = Date.now()): string {
+  const today = etDateKey(now);
+  if (ymd === today) return 'Today';
+  const { start: yStart } = etYesterdayRange(now);
+  if (ymd === etDateKey(yStart)) return 'Yesterday';
+  return formatEt(etMidnightUtc(ymd) + 12 * 3600_000, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
 }
 
 /** Memory list rows: last 7 ET days, excluding archived junk patterns. */
@@ -85,14 +151,15 @@ export function formatListEt(ts: number): string {
 
 export function queueYesterdaySessions(mem: Mem, now = Date.now()): number {
   const { start, end } = etYesterdayRange(now);
-  const have = new Set(mem.inbox.filter(i => i.kind === 'session').map(i => i.ref));
+  const inboxSessions = new Set(mem.inbox.filter(i => i.kind === 'session').map(i => i.ref));
   let n = 0;
   for (const s of mem.sessions) {
-    if (s.ts >= start && s.ts < end && !have.has(s.id)) {
-      mem.inbox.push({ kind: 'session', ref: s.id });
-      have.add(s.id);
-      n++;
-    }
+    if (s.ts < start || s.ts >= end) continue;
+    if (s.learned) continue;
+    if (inboxSessions.has(s.id)) continue;
+    mem.inbox.push({ kind: 'session', ref: s.id });
+    inboxSessions.add(s.id);
+    n++;
   }
   return n;
 }

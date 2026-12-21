@@ -131,7 +131,11 @@ export default function Home() {
           </button>
           <div className="view-tools">
             {admin && (
-              <button type="button" onClick={() => useStore.getState().setMemoryOpen(true)} aria-label="Open memory list">
+              <button
+                type="button"
+                onClick={() => useStore.getState().setMemoryOpen(true)}
+                aria-label="Open memory list"
+              >
                 Memory
               </button>
             )}

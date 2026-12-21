@@ -1,6 +1,7 @@
+import { Fragment } from 'react';
 import { AGENT } from '../data/team';
 import { TYPE_LABEL, plainNote, type Entry, type Mem } from '../lib/memory';
-import { formatListEt, recentMemoryRows } from '../lib/yesterday';
+import { formatEtDayHeading, formatListEt, recentMemoryRows } from '../lib/yesterday';
 import { useMem, useStore } from '../store';
 import { Detail } from './MemoryPanel';
 
@@ -29,20 +30,24 @@ export default function MemoryList() {
         </button>
       </header>
       <div className="memory-rows">
-        {groups.map(g => (
-          <section key={g.day} className="memory-day">
-            <h4 className="memory-day-h">{g.day}</h4>
-            <table>
-              <thead>
-                <tr>
-                  <th>Time (ET)</th>
-                  <th>Name</th>
-                  <th>Description</th>
-                  <th className="col-type">Type</th>
-                  <th className="col-bot">Bot</th>
+        <table>
+          <thead>
+            <tr>
+              <th>Time (ET)</th>
+              <th>Name</th>
+              <th>Description</th>
+              <th className="col-type">Type</th>
+              <th className="col-bot">Bot</th>
+            </tr>
+          </thead>
+          <tbody>
+            {groups.map(g => (
+              <Fragment key={g.day}>
+                <tr className="memory-day-row">
+                  <td colSpan={5}>
+                    <h4 className="memory-day-h">{formatEtDayHeading(g.day)}</h4>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
                 {g.rows.map(e => (
                   <tr key={e.id}>
                     <td>{formatListEt(e.seen || e.created)}</td>
@@ -63,10 +68,10 @@ export default function MemoryList() {
                     <td className="col-bot">{botOf(mem, e)}</td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </section>
-        ))}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
         {total === 0 && <p>No memories in the last week.</p>}
       </div>
     </section>

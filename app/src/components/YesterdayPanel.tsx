@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { buildYesterdayAll, buildYesterdaySummary } from '../lib/yesterday';
+import { buildYesterdayAll, buildYesterdayPanel } from '../lib/yesterday';
 import { useMem, useStore } from '../store';
 
 /** Top-left overlay: plain-language highlights from yesterday (ET). */
@@ -9,7 +9,7 @@ export default function YesterdayPanel() {
     moodLine = useStore(s => s.moodLine),
     mem = useMem();
   const [more, setMore] = useState(false);
-  const preview = useMemo(() => buildYesterdaySummary(mem), [mem]);
+  const { lines: preview, hasMore } = useMemo(() => buildYesterdayPanel(mem), [mem]);
   const all = useMemo(() => (more ? buildYesterdayAll(mem) : preview), [mem, more, preview]);
   if (!open) {
     return (
@@ -27,7 +27,7 @@ export default function YesterdayPanel() {
         </button>
       </header>
       <ul className="yesterday-lines">
-        {all.length === 0 && <li className="muted">Nothing notable was filed for yesterday yet.</li>}
+        {all.length === 0 && <li className="muted">Nothing saved for yesterday yet.</li>}
         {all.map((line, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: stable preview list
           <li key={i}>
@@ -37,7 +37,7 @@ export default function YesterdayPanel() {
           </li>
         ))}
       </ul>
-      {preview.length >= 7 && !more && (
+      {hasMore && !more && (
         <button type="button" className="sm link yesterday-more" onClick={() => setMore(true)}>
           Show more
         </button>
