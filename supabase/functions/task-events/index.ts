@@ -1,16 +1,12 @@
 // Brain live feed: the only way a row gets into public.task_events.
-// The caller must be a signed-in Brain admin. Every field is typed and capped; there is no free text,
-// unknown fields are refused, and anything that looks like a key or token is refused outright.
-// Rows are step metadata, never instructions: whoever reads them treats them as data only.
+// Admin JWT path (browser) or BRAIN_TEAM_POST_KEY header (automated seats): POST inserts only.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const TEAM_POST_KEY = Deno.env.get('BRAIN_TEAM_POST_KEY') || '';
 const db = createClient(URL_, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
 
-// Only Brain's own pages may call this function from a browser: GitHub Pages, redeemed.live,
-// local dev (localhost:5173, 127.0.0.1:5173), and the built index.html opened from disk ('null').
-// The real gate is the admin check below.
 const LIVE_ORIGINS = ['https://roooted1776.github.io', 'https://redeemed.live', 'https://www.redeemed.live'];
 const LOCAL_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173'];
 export const allowedOrigins = () =>
@@ -19,7 +15,8 @@ function cors(req: Request): Record<string, string> {
   const origin = req.headers.get('origin') || '';
   return {
     ...(allowedOrigins().has(origin) ? { 'Access-Control-Allow-Origin': origin } : {}),
-    'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info',
+    'Access-Control-Allow-Headers':
+      'authorization, content-type, apikey, x-client-info, x-team-post-key',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Max-Age': '600',
     Vary: 'Origin',
@@ -35,20 +32,20 @@ export const AGENT_IDS = [
   'cursor',
   'copilot',
   'chatgpt',
-  'perplexity',
   'muse',
   'audits',
   'security',
   'director',
 ] as const;
 export const STATUSES = ['start', 'handoff', 'done', 'error'] as const;
-const FIELDS = new Set(['task_id', 'step', 'from_agent', 'to_agent', 'words', 'status']);
+const FIELDS = new Set(['task_id', 'step', 'from_agent', 'to_agent', 'words', 'status', 'note']);
 const TASK_RE = /^[A-Za-z0-9_-]{1,24}$/;
 const STEP_RE = /^[a-z][a-z0-9_-]{0,23}$/;
 const MAX_BODY = 1024;
 const MAX_WORDS = 100000;
+const MAX_NOTE = 80;
+const RATE_PER_MIN = 30;
 
-// Anything shaped like a key or token: JWTs, Supabase keys, sk_ / sk- keys, long base64 or hex runs.
 const KEY_RES = [
   /eyJ[A-Za-z0-9_-]{8,}/,
   /sb_secret_/i,
@@ -58,6 +55,31 @@ const KEY_RES = [
   /[A-Za-z0-9+/_=-]{32,}/,
 ];
 export const looksLikeKey = (s: string) => KEY_RES.some(re => re.test(s));
+
+const rate = new Map<string, number[]>();
+/** Test-only: clears per-seat rate buckets. */
+export function resetTeamPostRateLimit() {
+  rate.clear();
+}
+
+export function timingSafeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a),
+    bb = enc.encode(b);
+  if (ab.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ab.length; i++) diff |= ab[i] ^ bb[i];
+  return diff === 0;
+}
+
+function checkRate(seat: string) {
+  const now = Date.now(),
+    window = now - 60_000;
+  const hits = (rate.get(seat) || []).filter(t => t > window);
+  if (hits.length >= RATE_PER_MIN) throw new Refuse('Too many posts for this seat. Wait a minute.', 429);
+  hits.push(now);
+  rate.set(seat, hits);
+}
 
 class Refuse extends Error {
   constructor(
@@ -70,6 +92,17 @@ class Refuse extends Error {
 const reply = (req: Request, status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(req), 'content-type': 'application/json' } });
 
+function validateNote(raw: unknown): string | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== 'string') throw new Refuse('note must be a string or null.');
+  const note = raw.trim();
+  if (!note) return null;
+  if (note.length > MAX_NOTE) throw new Refuse('note: at most 80 characters.');
+  if (/[\u0000-\u001f\u007f]/.test(note)) throw new Refuse('note: no control characters.');
+  if (looksLikeKey(note)) throw new Refuse('That looks like a key. Nothing was saved.');
+  return note;
+}
+
 export function checkEvent(b: unknown) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) throw new Refuse('A step event is required.');
   const e = b as Record<string, unknown>;
@@ -78,6 +111,7 @@ export function checkEvent(b: unknown) {
     if (typeof v === 'string' && looksLikeKey(v)) throw new Refuse('That looks like a key. Nothing was saved.');
   }
   const { task_id, step, from_agent, to_agent, words, status } = e;
+  const note = validateNote(e.note);
   if (typeof task_id !== 'string' || !TASK_RE.test(task_id)) throw new Refuse('task_id: 1 to 24 letters, digits, _ or -.');
   if (typeof step !== 'string' || !STEP_RE.test(step)) throw new Refuse('step: 1 to 24 lowercase letters, digits, _ or -.');
   if (typeof from_agent !== 'string' || !(AGENT_IDS as readonly string[]).includes(from_agent))
@@ -89,10 +123,9 @@ export function checkEvent(b: unknown) {
     throw new Refuse('words: a whole number from 0 to 100000.');
   if (typeof status !== 'string' || !(STATUSES as readonly string[]).includes(status))
     throw new Refuse('status is not a known step status.');
-  return { task_id, step, from_agent, to_agent, words: w, status };
+  return { task_id, step, from_agent, to_agent, words: w, status, note };
 }
 
-// Same rule as private.is_admin(): a profile row for this user id whose role is exactly 'admin'.
 export const isAdminProfile = (p: { role?: unknown } | null | undefined) => !!p && p.role === 'admin';
 async function admin(req: Request) {
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
@@ -104,8 +137,13 @@ async function admin(req: Request) {
   return p.id as string;
 }
 
-async function handle(req: Request) {
-  const who = await admin(req);
+function teamPostAuthorized(req: Request): boolean {
+  if (!TEAM_POST_KEY) return false;
+  const got = req.headers.get('x-team-post-key') || '';
+  return got.length > 0 && timingSafeEqual(got, TEAM_POST_KEY);
+}
+
+async function parseBody(req: Request) {
   const text = await req.text();
   if (new TextEncoder().encode(text).length > MAX_BODY) throw new Refuse('The step event is too long.', 413);
   let body: unknown;
@@ -114,20 +152,28 @@ async function handle(req: Request) {
   } catch {
     throw new Refuse('A step event is required.');
   }
-  const row = checkEvent(body);
-  const { error } = await db.from('task_events').insert({ ...row, created_by: who });
-  if (error) throw new Refuse("Live feed couldn't save this step.", 409);
-  // Cleanup failing must not lose the step that was just saved; log it without any details.
-  const { error: pe } = await db.rpc('prune_task_events');
-  if (pe) console.error('Task event cleanup failed');
-  return { ok: true };
+  return checkEvent(body);
 }
 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) });
   if (req.method !== 'POST') return reply(req, 405, { error: 'POST only' });
   try {
-    return reply(req, 200, await handle(req));
+    const row = await parseBody(req);
+    const teamHeader = req.headers.get('x-team-post-key');
+    let createdBy: string | null = null;
+    if (teamHeader !== null && teamHeader !== '') {
+      if (!TEAM_POST_KEY || !timingSafeEqual(teamHeader, TEAM_POST_KEY))
+        throw new Refuse('Invalid team post key.', 401);
+    } else {
+      createdBy = await admin(req);
+    }
+    checkRate(String(row.from_agent));
+    const { error } = await db.from('task_events').insert({ ...row, created_by: createdBy });
+    if (error) throw new Refuse("Live feed couldn't save this step.", 409);
+    const { error: pe } = await db.rpc('prune_task_events');
+    if (pe) console.error('Task event cleanup failed');
+    return reply(req, 200, { ok: true });
   } catch (e) {
     if (e instanceof Refuse) return reply(req, e.status, { error: e.message });
     console.error('Task event request failed');

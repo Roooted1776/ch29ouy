@@ -11,6 +11,7 @@ const fake = vi.hoisted(() => {
     calls: [] as string[],
     localDev: '',
     pruneFails: false,
+    teamPostKey: 'test-team-post-key-32chars-min!!',
   };
   const client = {
     from(table: string) {
@@ -57,6 +58,7 @@ const fake = vi.hoisted(() => {
 vi.mock('npm:@supabase/supabase-js@2', () => ({ createClient: () => fake.client }));
 
 let handler: (req: Request) => Promise<Response>;
+let resetTeamPostRateLimit: () => void;
 const GOOD = {
   task_id: 't1',
   step: 'handoff',
@@ -65,11 +67,15 @@ const GOOD = {
   words: 120,
   status: 'handoff',
 };
-async function call(body: unknown, token?: string) {
+async function call(body: unknown, token?: string, teamKey?: string) {
   const res = await handler(
     new Request('https://fn.test/task-events', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(teamKey ? { 'x-team-post-key': teamKey } : {}),
+      },
       body: typeof body === 'string' ? body : JSON.stringify(body),
     }),
   );
@@ -85,6 +91,7 @@ beforeEach(async () => {
   fake.state.calls = [];
   fake.state.localDev = '';
   fake.state.pruneFails = false;
+  fake.state.teamPostKey = 'test-team-post-key-32chars-min!!';
   fake.state.tokens = new Map([
     ['admin-token', 'u1'],
     ['viewer-token', 'u2'],
@@ -92,14 +99,22 @@ beforeEach(async () => {
   ]);
   if (!handler) {
     (globalThis as unknown as { Deno: unknown }).Deno = {
-      env: { get: (k: string) => (k === 'BRAIN_LOCAL_DEV' ? fake.state.localDev : 'fake-not-a-real-value') },
+      env: {
+        get: (k: string) => {
+          if (k === 'BRAIN_LOCAL_DEV') return fake.state.localDev;
+          if (k === 'BRAIN_TEAM_POST_KEY') return fake.state.teamPostKey;
+          return 'fake-not-a-real-value';
+        },
+      },
       serve: (h: typeof handler) => {
         handler = h;
       },
     };
     const path = new URL('../../supabase/functions/task-events/index.ts', import.meta.url).pathname;
-    await import(/* @vite-ignore */ path);
+    const mod = await import(/* @vite-ignore */ path);
+    resetTeamPostRateLimit = mod.resetTeamPostRateLimit;
   }
+  resetTeamPostRateLimit?.();
 });
 
 describe('task-events function: callers', () => {
@@ -213,6 +228,33 @@ describe('task-events function: browser origins', () => {
     fake.state.localDev = '1';
     for (const o of ['http://localhost:5173', 'http://127.0.0.1:5173']) expect(await allow(o)).toBe(o);
     expect(await allow('null')).toBeNull();
+  });
+});
+
+describe('task-events function: team post key', () => {
+  it('inserts with a valid team post key, with or without note', async () => {
+    expect(
+      (await call({ ...GOOD, note: 'Grok Build · calm · 35°F, clear' }, undefined, fake.state.teamPostKey)).status,
+    ).toBe(200);
+    expect((await call(GOOD, undefined, fake.state.teamPostKey)).status).toBe(200);
+    expect(fake.state.events).toHaveLength(2);
+    expect(fake.state.events[0].note).toBe('Grok Build · calm · 35°F, clear');
+  });
+
+  it('refuses a wrong team post key with 401', async () => {
+    expect((await call(GOOD, undefined, 'wrong-key')).status).toBe(401);
+    expect(fake.state.events).toEqual([]);
+  });
+
+  it('refuses perplexity seat, note over 80 chars, and key-like note', async () => {
+    expect((await call({ ...GOOD, from_agent: 'perplexity' }, undefined, fake.state.teamPostKey)).status).toBe(400);
+    expect((await call({ ...GOOD, note: 'x'.repeat(81) }, undefined, fake.state.teamPostKey)).status).toBe(400);
+    expect((await call({ ...GOOD, note: 'sk_live_abcdefgh' }, undefined, fake.state.teamPostKey)).status).toBe(400);
+  });
+
+  it('returns 429 when a seat exceeds its per-minute cap', async () => {
+    for (let i = 0; i < 30; i++) expect((await call(GOOD, undefined, fake.state.teamPostKey)).status).toBe(200);
+    expect((await call(GOOD, undefined, fake.state.teamPostKey)).status).toBe(429);
   });
 });
 
