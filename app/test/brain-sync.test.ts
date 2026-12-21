@@ -113,6 +113,16 @@ describe('headless agent sync script', () => {
     expect(sync.looksLikeKey('commit e43909470d753c2e0969eb55da91bed925027a42')).toBe(false);
   });
 
+  it('reads BRAIN_TEAM_POST_KEY from the environment without exporting it', () => {
+    const prev = process.env.BRAIN_TEAM_POST_KEY;
+    process.env.BRAIN_TEAM_POST_KEY = '  short  ';
+    expect(sync.teamPostKeyFromEnv()).toBe('');
+    process.env.BRAIN_TEAM_POST_KEY = 'a'.repeat(32);
+    expect(sync.teamPostKeyFromEnv()).toHaveLength(32);
+    if (prev === undefined) delete process.env.BRAIN_TEAM_POST_KEY;
+    else process.env.BRAIN_TEAM_POST_KEY = prev;
+  });
+
   it('one owner per task, read from task_events', () => {
     const ev = [{ from_agent: 'muse', to_agent: 'claude', status: 'handoff' }];
     expect(sync.canClaim([], 'cursor')).toMatchObject({ ok: true });

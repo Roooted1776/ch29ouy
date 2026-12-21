@@ -4,7 +4,6 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const TEAM_POST_KEY = Deno.env.get('BRAIN_TEAM_POST_KEY') || '';
 const db = createClient(URL_, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const LIVE_ORIGINS = ['https://roooted1776.github.io', 'https://redeemed.live', 'https://www.redeemed.live'];
@@ -45,6 +44,7 @@ const MAX_BODY = 1024;
 const MAX_WORDS = 100000;
 const MAX_NOTE = 80;
 const RATE_PER_MIN = 30;
+const GLOBAL_TEAM_PER_MIN = 60;
 
 const KEY_RES = [
   /eyJ[A-Za-z0-9_-]{8,}/,
@@ -72,13 +72,39 @@ export function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-function checkRate(seat: string) {
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function effectiveTeamPostKey(): string {
+  const k = (Deno.env.get('BRAIN_TEAM_POST_KEY') || '').trim();
+  return k.length >= 32 ? k : '';
+}
+
+async function teamKeyMatches(got: string, expected: string): Promise<boolean> {
+  const [a, b] = await Promise.all([sha256Hex(got), sha256Hex(expected)]);
+  return timingSafeEqual(a, b);
+}
+
+function checkRate(bucket: string) {
   const now = Date.now(),
     window = now - 60_000;
-  const hits = (rate.get(seat) || []).filter(t => t > window);
+  const hits = (rate.get(bucket) || []).filter(t => t > window);
   if (hits.length >= RATE_PER_MIN) throw new Refuse('Too many posts for this seat. Wait a minute.', 429);
   hits.push(now);
-  rate.set(seat, hits);
+  rate.set(bucket, hits);
+}
+
+async function checkGlobalTeamPostCap() {
+  const since = new Date(Date.now() - 60_000).toISOString();
+  const { count, error } = await db
+    .from('task_events')
+    .select('id', { count: 'exact', head: true })
+    .is('created_by', null)
+    .gte('created_at', since);
+  if (error) throw new Refuse("Live feed couldn't save this step.", 409);
+  if ((count ?? 0) >= GLOBAL_TEAM_PER_MIN) throw new Refuse('Too many automated posts. Wait a minute.', 429);
 }
 
 class Refuse extends Error {
@@ -137,10 +163,22 @@ async function admin(req: Request) {
   return p.id as string;
 }
 
-function teamPostAuthorized(req: Request): boolean {
-  if (!TEAM_POST_KEY) return false;
-  const got = req.headers.get('x-team-post-key') || '';
-  return got.length > 0 && timingSafeEqual(got, TEAM_POST_KEY);
+type Auth =
+  | { mode: 'team' }
+  | { mode: 'admin'; createdBy: string };
+
+async function authenticate(req: Request): Promise<Auth> {
+  const configured = effectiveTeamPostKey();
+  const teamHeader = req.headers.get('x-team-post-key');
+  const bearer = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+
+  if (teamHeader !== null && teamHeader !== '') {
+    if (!configured || !(await teamKeyMatches(teamHeader, configured)))
+      throw new Refuse('Invalid team post key.', 401);
+    return { mode: 'team' };
+  }
+  if (bearer) return { mode: 'admin', createdBy: await admin(req) };
+  throw new Refuse('Sign in first.', 401);
 }
 
 async function parseBody(req: Request) {
@@ -159,16 +197,16 @@ Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) });
   if (req.method !== 'POST') return reply(req, 405, { error: 'POST only' });
   try {
+    const auth = await authenticate(req);
     const row = await parseBody(req);
-    const teamHeader = req.headers.get('x-team-post-key');
     let createdBy: string | null = null;
-    if (teamHeader !== null && teamHeader !== '') {
-      if (!TEAM_POST_KEY || !timingSafeEqual(teamHeader, TEAM_POST_KEY))
-        throw new Refuse('Invalid team post key.', 401);
+    if (auth.mode === 'team') {
+      checkRate(`team:${row.from_agent}`);
+      await checkGlobalTeamPostCap();
     } else {
-      createdBy = await admin(req);
+      createdBy = auth.createdBy;
+      checkRate(`admin:${auth.createdBy}`);
     }
-    checkRate(String(row.from_agent));
     const { error } = await db.from('task_events').insert({ ...row, created_by: createdBy });
     if (error) throw new Refuse("Live feed couldn't save this step.", 409);
     const { error: pe } = await db.rpc('prune_task_events');

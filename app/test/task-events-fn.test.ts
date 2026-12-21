@@ -16,12 +16,37 @@ const fake = vi.hoisted(() => {
   const client = {
     from(table: string) {
       const filters: [string, unknown][] = [];
+      let isNullField: string | null = null;
+      let gteField: [string, string] | null = null;
+      let countMode = false;
       const q = {
-        select() {
+        select(_cols?: string, opts?: { count?: string; head?: boolean }) {
+          if (opts?.count === 'exact' && opts?.head) countMode = true;
           return q;
         },
         eq(k: string, v: unknown) {
           filters.push([k, v]);
+          return q;
+        },
+        is(k: string, v: null) {
+          if (v === null) isNullField = k;
+          return q;
+        },
+        gte(k: string, v: string) {
+          gteField = [k, v];
+          if (countMode && table === 'task_events') {
+            const since = gteField ? Date.parse(gteField[1]) : 0;
+            const n = state.events.filter(e => {
+              if (isNullField && e[isNullField] != null) return false;
+              if (gteField) {
+                const raw = e[gteField[0]];
+                const ts = typeof raw === 'number' ? raw : Date.parse(String(raw));
+                if (ts < since) return false;
+              }
+              return filters.every(([k, v]) => e[k] === v);
+            }).length;
+            return Promise.resolve({ count: n, error: null });
+          }
           return q;
         },
         async maybeSingle() {
@@ -30,7 +55,7 @@ const fake = vi.hoisted(() => {
         },
         async insert(p: Row) {
           state.calls.push(`insert ${table}`);
-          state.events.push({ ...p, created_at: Date.now() });
+          state.events.push({ ...p, created_at: new Date().toISOString() });
           return { error: null };
         },
       };
@@ -42,7 +67,11 @@ const fake = vi.hoisted(() => {
         return { data: null, error: { message: 'boom secret detail' } };
       if (name === 'prune_task_events') {
         const cutoff = Date.now() - 12 * 3600 * 1000;
-        state.events = state.events.filter(e => (e.created_at as number) >= cutoff);
+        state.events = state.events.filter(e => {
+          const raw = e.created_at;
+          const ts = typeof raw === 'number' ? raw : Date.parse(String(raw));
+          return ts >= cutoff;
+        });
       }
       return { data: null, error: null };
     },
@@ -188,6 +217,12 @@ describe('task-events function: typed fields and length caps', () => {
   it('refuses a body over 1 KB', async () => {
     const r = await call(JSON.stringify(GOOD) + ' '.repeat(1100), 'admin-token');
     expect(r.status).toBe(413);
+    expect(fake.state.events).toEqual([]);
+  });
+
+  it('returns 401 before parsing when unauthenticated, even if the body is oversized or malformed', async () => {
+    expect((await call(JSON.stringify(GOOD) + ' '.repeat(1100))).status).toBe(401);
+    expect((await call('not json at all', undefined)).status).toBe(401);
     expect(fake.state.events).toEqual([]);
   });
 });

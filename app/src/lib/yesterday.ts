@@ -40,6 +40,11 @@ function sessionYesterdayText(s: Session): string {
   return q.slice(0, 120);
 }
 
+/** Shared display + recurrence text for memory pages in Yesterday. */
+export function newPageLineText(e: Entry): string {
+  return `New page: ${e.title} — ${plainNote(e.note).slice(0, 80)}`;
+}
+
 /** Distinct ET days in the last 7 days on which a project/topic appeared. */
 export function recurrenceDayCounts(mem: Mem, now = Date.now()): Map<string, Set<string>> {
   const weekStart = etDayStartUtc(now, 6);
@@ -61,8 +66,7 @@ export function recurrenceDayCounts(mem: Mem, now = Date.now()): Map<string, Set
     const ts = e.seen || e.created;
     if (ts < weekStart || e.status === 'stale') continue;
     if (!e.key.startsWith('ai:') && !e.manual && !e.key.startsWith('project:')) continue;
-    const text = `New page: ${e.title}`;
-    mark(recurrenceKey(projectOf(e), text), ts);
+    mark(recurrenceKey(projectOf(e), newPageLineText(e)), ts);
   }
   return map;
 }
@@ -82,7 +86,7 @@ function collectYesterdayLines(mem: Mem, now = Date.now()): YesterdayLine[] {
     if (!e.key.startsWith('ai:') && !e.manual && !e.key.startsWith('project:')) continue;
     lines.push({
       project: projectOf(e),
-      text: `New page: ${e.title} — ${plainNote(e.note).slice(0, 80)}`,
+      text: newPageLineText(e),
       ts: e.created,
     });
   }
@@ -154,7 +158,7 @@ export function queueYesterdaySessions(mem: Mem, now = Date.now()): number {
   const inboxSessions = new Set(mem.inbox.filter(i => i.kind === 'session').map(i => i.ref));
   let n = 0;
   for (const s of mem.sessions) {
-    if (s.ts < start || s.ts >= end) continue;
+    if (s.ts < start || s.ts >= end || skipYesterdaySession(s)) continue;
     if (s.learned) continue;
     if (inboxSessions.has(s.id)) continue;
     mem.inbox.push({ kind: 'session', ref: s.id });

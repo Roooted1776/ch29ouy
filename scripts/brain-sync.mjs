@@ -221,10 +221,17 @@ async function signIn() {
   return api;
 }
 
-function makeApi(jwt) {
-  // Never write with the publishable key alone: every call carries the admin's own token.
-  if (!jwt) throw new Error('No admin token. Nothing was sent.');
-  const h = { apikey: SUPABASE_KEY, authorization: `Bearer ${jwt}`, 'content-type': 'application/json' };
+export function teamPostKeyFromEnv() {
+  const k = process.env.BRAIN_TEAM_POST_KEY?.trim();
+  return k && k.length >= 32 ? k : '';
+}
+
+function makeApi(jwt, { teamPostKey } = {}) {
+  // REST reads/writes need a JWT; task-event posts may use x-team-post-key only (never log the key).
+  if (!jwt && !teamPostKey) throw new Error('No admin token. Nothing was sent.');
+  const h = { apikey: SUPABASE_KEY, 'content-type': 'application/json' };
+  if (jwt) h.authorization = `Bearer ${jwt}`;
+  if (teamPostKey) h['x-team-post-key'] = teamPostKey;
   const call = async (path, init = {}) => {
     const r = await fetch(`${SUPABASE_URL}${path}`, { ...init, headers: { ...h, ...(init.headers || {}) } });
     const text = await r.text();
@@ -339,7 +346,16 @@ export async function main(argv = process.argv.slice(2)) {
     const status = o._ === 'done' ? 'done' : o.status || 'handoff';
     const { owner } = taskOwner(await events(api, o.task));
     if (owner && owner !== from) throw new Error(`${owner} owns this task, not ${from}. Nothing was logged.`);
-    await api.event({ task_id: o.task, step: o.step || status, from_agent: from, to_agent: to, words: words(o), status });
+    const postKey = teamPostKeyFromEnv();
+    const postApi = postKey ? makeApi(null, { teamPostKey: postKey }) : api;
+    await postApi.event({
+      task_id: o.task,
+      step: o.step || status,
+      from_agent: from,
+      to_agent: to,
+      words: words(o),
+      status,
+    });
     console.log(`Logged ${status}: ${from} → ${to} on ${o.task}.`);
     return;
   }

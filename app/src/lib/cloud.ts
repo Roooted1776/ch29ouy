@@ -121,15 +121,33 @@ export async function readAudit(limit = 60, d: Db = db()): Promise<AuditEvent[]>
   }));
 }
 
+const TASK_EVENTS_WITH_NOTE = 'id, created_at, task_id, step, from_agent, to_agent, status, note' as const;
+const TASK_EVENTS_LEGACY = 'id, created_at, task_id, step, from_agent, to_agent, status' as const;
+
+function taskEventsMissingNoteColumn(error: { message?: string } | null): boolean {
+  const m = (error?.message || '').toLowerCase();
+  return m.includes('note') && (m.includes('column') || m.includes('does not exist') || m.includes('unknown'));
+}
+
 // Team board: newest task_events rows, read-only. Row-level security lets only a signed-in admin read them.
 export async function readTaskEvents(limit = 200, d: Db = db()): Promise<import('./team-board').TaskEvent[]> {
-  const { data, error } = await d
-    .from('task_events')
-    .select('id, created_at, task_id, step, from_agent, to_agent, status, note')
-    .order('created_at', { ascending: false })
-    .limit(limit);
-  if (error) throw new CloudError(`The team board could not be read: ${why(error)}`);
-  return (data || []) as import('./team-board').TaskEvent[];
+  const q = () =>
+    d.from('task_events').select(TASK_EVENTS_WITH_NOTE).order('created_at', { ascending: false }).limit(limit);
+  const first = await q();
+  if (first.error && taskEventsMissingNoteColumn(first.error)) {
+    const legacy = await d
+      .from('task_events')
+      .select(TASK_EVENTS_LEGACY)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (legacy.error) throw new CloudError(`The team board could not be read: ${why(legacy.error)}`);
+    return ((legacy.data || []) as Omit<import('./team-board').TaskEvent, 'note'>[]).map(r => ({
+      ...r,
+      note: undefined,
+    }));
+  }
+  if (first.error) throw new CloudError(`The team board could not be read: ${why(first.error)}`);
+  return (first.data || []) as import('./team-board').TaskEvent[];
 }
 
 // Only ciphertext leaves the tab. Compare-and-swap prevents silent overwrites from another admin.
