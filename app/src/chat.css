@@ -530,6 +530,110 @@
   overflow-wrap: anywhere;
 }
 
+.memory-list.memory-list-compact {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  width: min(560px, 92vw);
+  max-height: min(60vh, 520px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background: #0a0b12f0;
+  color: #fff;
+  border: 1px solid #ffffff40;
+  border-radius: 10px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.memory-list.memory-list-compact .memory-rows .one-line {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .memory-list.memory-list-compact .col-type,
+  .memory-list.memory-list-compact .col-bot {
+    display: none;
+  }
+}
+.memory-day-h {
+  margin: 8px 0 4px;
+  font-size: 11px;
+  color: #9aa3b8;
+}
+.memory-day-row td {
+  padding-top: 10px;
+  border: 0;
+}
+.memory-day-row .memory-day-h {
+  margin: 0;
+}
+.yesterday-tab {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 25;
+}
+.yesterday-panel {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 28;
+  width: min(360px, 92vw);
+  max-height: min(42vh, 320px);
+  overflow: auto;
+  background: #0a0b12e8;
+  border: 1px solid #ffffff30;
+  border-radius: 10px;
+  padding: 8px 10px;
+  box-sizing: border-box;
+}
+.yesterday-panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.yesterday-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.yesterday-lines li {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 6px;
+  align-items: baseline;
+}
+.y-project {
+  font-size: 10px;
+  color: #8bb7ff;
+  text-transform: uppercase;
+}
+.y-again {
+  font-size: 9px;
+  color: #a3a3a3;
+  border: 1px solid #525252;
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.y-text {
+  overflow-wrap: anywhere;
+}
+.mood-weather-line {
+  margin: 8px 0 0;
+  font-size: 10px;
+  color: #98a0c8;
+  border-top: 1px solid #ffffff14;
+  padding-top: 6px;
+}
 .memory-list {
   position: absolute;
   inset: 8% 6%;

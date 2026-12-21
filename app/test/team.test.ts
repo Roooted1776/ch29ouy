@@ -14,7 +14,7 @@ import {
 
 describe('agent tones (Owner: register assigned from personality, fixed per bot)', () => {
   it('every configured tool role has a tone on the scale', () => {
-    expect(AGENTS).toHaveLength(10);
+    expect(AGENTS).toHaveLength(9);
     expect(AGENTS.find(a => a.id === 'chatgpt')?.name).toBe('ChatGPT');
     expect(AGENTS.find(a => a.id === 'claude')?.name).toBe('Claude Code');
     expect(AGENTS.find(a => a.id === 'copilot')?.company).toBe('GitHub');
@@ -70,7 +70,7 @@ describe('agent tones (Owner: register assigned from personality, fixed per bot)
       );
       expect(stagePrompt(agent.id, 'Review', 'Owner', 'Latest handoff', null, '')).toContain(HANDOFF_RULE);
     }
-    expect(LIVE_ORDER).toHaveLength(10);
+    expect(LIVE_ORDER).toHaveLength(9);
     expect(LIVE_ORDER.at(-1)).toBe('grokbot');
   });
 
@@ -132,7 +132,7 @@ describe('agent tones (Owner: register assigned from personality, fixed per bot)
       '2. Check 2 Audit (Muse): Confirm resolution of adversarial audit risks, gaps, and contradictions.',
     );
     expect(prompt).toContain(
-      '3. Check 3 Synthesis (Collective): Integrate technical contributions from ChatGPT, Claude, Cursor, Copilot, Perplexity, Grok, and Xcode into one coherent deliverable.',
+      '3. Check 3 Synthesis (Collective): Integrate technical contributions from ChatGPT, Claude, Cursor, Copilot, Grok, and Xcode into one coherent deliverable.',
     );
     expect(prompt).toContain(
       '4. Conflict Resolution & Blockers: Resolve any specialist disagreements; explicitly list missing or failed stages.',
@@ -188,11 +188,11 @@ describe('robust verdict extraction in approval', () => {
 
 describe('specialty guardrails & negative constraints across all 10 bots', () => {
   it('all 10 bots in LIVE_ORDER have distinct, non-overlapping specialties and roles', () => {
-    expect(LIVE_ORDER).toHaveLength(10);
+    expect(LIVE_ORDER).toHaveLength(9);
     const specialties = new Set(LIVE_ORDER.map(id => AGENTS.find(a => a.id === id)?.specialty));
-    expect(specialties.size).toBe(10);
+    expect(specialties.size).toBe(9);
     const roles = new Set(LIVE_ORDER.map(id => AGENTS.find(a => a.id === id)?.role));
-    expect(roles.size).toBe(10);
+    expect(roles.size).toBe(9);
   });
 
   it('all 10 bots enforce universal negative constraints in their system prompts', () => {
@@ -235,11 +235,6 @@ describe('specialty guardrails & negative constraints across all 10 bots', () =>
     const copilotSys = systemPrompt('copilot');
     expect(copilotSys).toContain('CODE REVIEW. Explain supplied code and suggest focused improvements as text.');
     expect(copilotSys).toContain('Never claim to run tools or change a project.');
-
-    // 7. Perplexity: Source verification, citations; forbidden from inventing citations
-    const perplexitySys = systemPrompt('perplexity');
-    expect(perplexitySys).toContain('SOURCE CHECK. Judge source quality and what needs a citation.');
-    expect(perplexitySys).toContain('Never invent citations; mark unsupported claims.');
 
     // 8. Grok: Strategy review, contrarian check, missed options; forbidden from running code or modifying files
     const grokSys = systemPrompt('grok');

@@ -53,6 +53,72 @@ export function archiveCommitNodes(mem: Mem): number {
   return archiveWhere(mem, e => one.test(e.title) && e.sources.length > 0 && e.sources.every(s => s.kind === 'github'));
 }
 
+/** Raw source-sync file chunks titled like "readme (2)" — archive even when manual. */
+export function archiveSourceFileChunks(mem: Mem): number {
+  const chunk = /\s\(\d+\)$/;
+  return archiveWhere(mem, e => e.key.startsWith('source:') && chunk.test(e.title.trim()) && !e.corrected);
+}
+
+const IMPORT_JUNK = /\bcommit\s+[0-9a-f]{6,40}\b|pull request|PR\s*#|\(part\s+\d+\)/i;
+
+/** One-off import rows from commits, PRs or split parts — replaced by project digest tasks. */
+export function archiveImportJunk(mem: Mem): number {
+  return archiveWhere(
+    mem,
+    e =>
+      e.key.startsWith('import:') &&
+      !e.corrected &&
+      (IMPORT_JUNK.test(e.title) || IMPORT_JUNK.test(e.key) || /:part:\d+$/i.test(e.key)),
+  );
+}
+
+const JUNK_PROJECTS = new Set(['st', 'what-do-you-think-about-the']);
+
+/** Noise project nodes and duplicates (keeps the newest xianyu spelling). */
+export function archiveJunkProjectNodes(mem: Mem): number {
+  const byTitle = new Map<string, Entry[]>();
+  for (const e of mem.entries)
+    if (e.key.startsWith('project:') || e.type === 'workstream')
+      byTitle.set(e.title.trim().toLowerCase(), [...(byTitle.get(e.title.trim().toLowerCase()) || []), e]);
+  const drop = new Set<string>();
+  for (const [title, list] of byTitle) {
+    if (JUNK_PROJECTS.has(title)) list.forEach(e => drop.add(e.id));
+  }
+  const xian = mem.entries.filter(e => e.key.startsWith('project:') && /^xianyu4u$/i.test(e.title.trim()));
+  if (xian.length > 1)
+    [...xian]
+      .sort((a, b) => b.seen - a.seen)
+      .slice(1)
+      .forEach(e => drop.add(e.id));
+  return archiveWhere(mem, e => drop.has(e.id));
+}
+
+/** Reversible cleanup run on sign-in and memory pull: junk archived, real pages stay active. */
+export function archiveBrainJunk(mem: Mem): number {
+  return (
+    archiveRetiredToolNodes(mem) +
+    archiveSourceFileChunks(mem) +
+    archiveImportJunk(mem) +
+    archiveCommitNodes(mem) +
+    archiveJunkProjectNodes(mem)
+  );
+}
+
+/** True when sign-in/pull cleanup would archive at least one node. */
+export function hasBrainJunk(mem: Mem): boolean {
+  const pick = (fn: (m: Mem) => number) => {
+    const clone = structuredClone(mem);
+    return fn(clone) > 0;
+  };
+  return (
+    hasRetiredToolNode(mem) ||
+    pick(archiveSourceFileChunks) ||
+    pick(archiveImportJunk) ||
+    pick(archiveCommitNodes) ||
+    pick(archiveJunkProjectNodes)
+  );
+}
+
 const projectOf = (e: Entry, incoming: Mem): string =>
   e.project?.trim() ||
   incoming.entries.find(p => p.key.startsWith('project:') && e.links.includes(p.id))?.title.trim() ||

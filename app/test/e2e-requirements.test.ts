@@ -12,6 +12,7 @@ import {
   toneOf,
 } from '../src/data/team';
 import { chainFor, runChain as routedRunChain, type ChainHooks } from '../src/lib/chain';
+import { SEARCH_SYSTEM } from '../src/lib/search';
 import {
   APPROVED_FOR_DIRECTOR_REVIEW,
   LEGACY_APPROVAL_PHRASE,
@@ -82,12 +83,11 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
           'claude',
           'cursor',
           'copilot',
-          'perplexity',
           'grok',
           'xcode',
           'grokbot',
         ]);
-        expect(LIVE_ORDER).toHaveLength(10);
+        expect(LIVE_ORDER).toHaveLength(9);
       });
 
       it('F1-T1-2: chainFor routes by skill: core checks plus matching specialists, in canonical order', () => {
@@ -161,7 +161,7 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
           },
           hooks,
         );
-        const grokBotPrompt = stagePrompts[9];
+        const grokBotPrompt = stagePrompts[8];
         expect(grokBotPrompt).toContain('HANDOFF FROM Gemini:');
         expect(grokBotPrompt).toContain('HANDOFF FROM Muse:');
         expect(grokBotPrompt).toContain('HANDOFF FROM Claude Code:');
@@ -206,7 +206,7 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
         expect(stagePrompts[0]).toContain('FULL_CONTEXT_VERBOSE_FOR_LEAD_AND_FIRST');
         expect(stagePrompts[1]).toContain('COMPACT_CONTEXT_INTERMEDIATE');
         expect(stagePrompts[4]).toContain('COMPACT_CONTEXT_INTERMEDIATE');
-        expect(stagePrompts[9]).toContain('FULL_CONTEXT_VERBOSE_FOR_LEAD_AND_FIRST');
+        expect(stagePrompts[8]).toContain('FULL_CONTEXT_VERBOSE_FOR_LEAD_AND_FIRST');
       });
 
       it('F2-T1-5: chatter history enables cross-bot dialogue beyond immediate predecessor', async () => {
@@ -620,10 +620,9 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
         expect(prompt).toContain('Never claim to run tools or change a project.');
       });
 
-      it('F10-T1-5: Perplexity system prompt enforces source verification and forbids invented citations', () => {
-        const prompt = systemPrompt('perplexity');
-        expect(prompt).toContain('SOURCE CHECK. Judge source quality and what needs a citation.');
-        expect(prompt).toContain('Never invent citations; mark unsupported claims.');
+      it('F10-T1-5: Brain search system prompt answers directly and refuses invented links', () => {
+        expect(SEARCH_SYSTEM).toContain('Brain search');
+        expect(SEARCH_SYSTEM).toContain('Never invent a link');
       });
     });
 
@@ -692,7 +691,7 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
           hooks,
         );
         expect(result.failed).toEqual(['muse']);
-        expect(result.completed).toBe(9);
+        expect(result.completed).toBe(8);
       });
 
       it('F11-T1-4: runChain warns user when a stage fails and confirms nothing made up', async () => {
@@ -754,8 +753,8 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
           hooks,
         );
         expect(result.failed).toContain('claude');
-        expect(result.completed).toBe(9);
-        expect(callCount).toBe(10);
+        expect(result.completed).toBe(8);
+        expect(callCount).toBe(9);
       });
 
       it('F12-T1-2: credit and quota errors trigger QUOTA_LABEL normalization', async () => {
@@ -831,15 +830,15 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
       it('F13-T1-2: Completed count equals 10 when all stages succeed', async () => {
         const { hooks } = createTestHooks();
         const result = await runChain('Count check', 'live-tag', async () => ({ text: 'ok', why: '' }), hooks);
-        expect(result.completed).toBe(10);
+        expect(result.completed).toBe(9);
         expect(result.failed).toHaveLength(0);
       });
 
       it('F13-T1-3: hooks.active transitions bot state to active then back to null', async () => {
         const { hooks, activeHistory } = createTestHooks();
         await runChain('Active state test', 'live-tag', async () => ({ text: 'ok', why: '' }), hooks);
-        expect(activeHistory).toHaveLength(20);
-        for (let i = 0; i < 10; i++) {
+        expect(activeHistory).toHaveLength(18);
+        for (let i = 0; i < 9; i++) {
           expect(activeHistory[i * 2]).toBe(LIVE_ORDER[i]);
           expect(activeHistory[i * 2 + 1]).toBeNull();
         }
@@ -851,8 +850,8 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
         expect(handoffs[0]).toEqual({ from: 'owner', to: 'gemini', payload: 'Handoff routes test' });
         expect(handoffs[1].from).toBe('gemini');
         expect(handoffs[1].to).toBe('muse');
-        expect(handoffs[9].from).toBe('xcode');
-        expect(handoffs[9].to).toBe('grokbot');
+        expect(handoffs[8].from).toBe('xcode');
+        expect(handoffs[8].to).toBe('grokbot');
       });
 
       it('F13-T1-5: Summary completion message records 10 stages done and zero file edits', async () => {
@@ -860,7 +859,7 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
         await runChain('Summary test', 'live-tag', async () => ({ text: 'ok', why: '' }), hooks);
         const summary = log.find(m => m.from === 'brain' && m.text.includes('stage(s) done'));
         expect(summary).toBeDefined();
-        expect(summary?.text).toContain('10 stage(s) done.');
+        expect(summary?.text).toContain('9 stage(s) done.');
         expect(summary?.text).toContain('Brain changed no files.');
       });
     });
@@ -1101,7 +1100,7 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
             return { text: 'Lone report', why: '' };
           },
           hooks,
-          { inactiveBots: ['muse', 'chatgpt', 'claude', 'cursor', 'copilot', 'perplexity', 'grok', 'xcode'] },
+          { inactiveBots: ['muse', 'chatgpt', 'claude', 'cursor', 'copilot', 'grok', 'xcode'] },
         );
         expect(grokBotPrompt).toContain('HANDOFF FROM Gemini:');
         expect(grokBotPrompt).toContain('Lone report');
@@ -1491,7 +1490,7 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
           ],
         };
         const sanitized = sanitizeMem(mem)!;
-        expect(Object.keys(sanitized.sessions[0].cover!)).toHaveLength(10);
+        expect(Object.keys(sanitized.sessions[0].cover!)).toHaveLength(9);
         for (const id of LIVE_ORDER) {
           expect(sanitized.sessions[0].cover![id].s).toBe('done');
         }
@@ -1608,7 +1607,7 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
           hooks,
         );
         expect(result.failed).toEqual(['gemini']);
-        expect(result.completed).toBe(9);
+        expect(result.completed).toBe(8);
       });
 
       it('F12-T2-2: Final bot failure at Grok Bot preserves all 9 prior completed stages', async () => {
@@ -1619,13 +1618,13 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
           'tag',
           async () => {
             step++;
-            if (step === 10) throw new Error('Final call failed');
+            if (step === 9) throw new Error('Final call failed');
             return { text: 'Step ok', why: '' };
           },
           hooks,
         );
         expect(result.failed).toEqual(['grokbot']);
-        expect(result.completed).toBe(9);
+        expect(result.completed).toBe(8);
       });
 
       it('F12-T2-3: Throwing non-Error objects (string, number) handled safely', async () => {
@@ -1712,8 +1711,8 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
           hooks,
           { perTaskCap: 25 },
         );
-        expect(executed).toBe(10);
-        expect(result.completed).toBe(10);
+        expect(executed).toBe(9);
+        expect(result.completed).toBe(9);
       });
 
       it('F13-T2-3: Custom clean function is applied to every agent reply', async () => {
@@ -1726,7 +1725,7 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
             return cleaned;
           },
         });
-        expect(cleanedMsgs.length).toBeGreaterThanOrEqual(10);
+        expect(cleanedMsgs.length).toBeGreaterThanOrEqual(9);
         for (const msg of cleanedMsgs) {
           expect(msg).toBe('RAW REPLY');
         }
@@ -1857,24 +1856,24 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
       expect(transition?.payload).toContain('HANDOFF FROM Cursor:');
     });
 
-    it('T3-7: Pairwise Transition: Copilot -> Perplexity (Code Suggester to Fact Checker)', async () => {
+    it('T3-7: Pairwise Transition: Copilot -> Grok (Code Suggester to Strategy)', async () => {
       const { hooks, handoffs } = createTestHooks();
-      await runChain('Copilot to Perplexity', 'tag', async () => ({ text: 'Review output', why: '' }), hooks, {
+      await runChain('Copilot to Grok', 'tag', async () => ({ text: 'Review output', why: '' }), hooks, {
         perTaskCap: 7,
       });
-      const transition = handoffs.find(h => h.from === 'copilot' && h.to === 'perplexity');
+      const transition = handoffs.find(h => h.from === 'copilot' && h.to === 'grok');
       expect(transition).toBeDefined();
       expect(transition?.payload).toContain('HANDOFF FROM Copilot:');
     });
 
-    it('T3-8: Pairwise Transition: Perplexity -> Grok (Fact Checker to Contrarian Strategy)', async () => {
+    it('T3-8: Pairwise Transition: Grok -> Xcode (Strategy to Platform)', async () => {
       const { hooks, handoffs } = createTestHooks();
-      await runChain('Perplexity to Grok', 'tag', async () => ({ text: 'Sources verified', why: '' }), hooks, {
+      await runChain('Grok to Xcode', 'tag', async () => ({ text: 'Sources verified', why: '' }), hooks, {
         perTaskCap: 8,
       });
-      const transition = handoffs.find(h => h.from === 'perplexity' && h.to === 'grok');
+      const transition = handoffs.find(h => h.from === 'grok' && h.to === 'xcode');
       expect(transition).toBeDefined();
-      expect(transition?.payload).toContain('HANDOFF FROM Perplexity:');
+      expect(transition?.payload).toContain('HANDOFF FROM Grok:');
     });
 
     it('T3-9: Pairwise Transition: Grok -> Xcode (Contrarian Strategy to Platform Checker)', async () => {
@@ -1954,7 +1953,7 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
         'tag',
         async () => {
           step++;
-          if (step === 9) throw new Error('Xcode platform check error');
+          if (step === 8) throw new Error('Xcode platform check error');
           return { text: 'Grok Bot final review', why: '' };
         },
         hooks,
@@ -1997,7 +1996,6 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
         claude: 'Builder: Proposed Redis lease token implementation.',
         cursor: 'Integration: Verified repo fit in app/src/lib/cache.ts.',
         copilot: 'Code review: Suggested exponential backoff on lock contention.',
-        perplexity: 'Source check: Confirmed pattern matches Redis documentation.',
         grok: 'Strategy: Challenged failover mode; suggested in-memory local fallback.',
         xcode: 'Platform check: Verified web and server target compatibility.',
         grokbot: 'Final review: VERDICT: PASS. Three checks verified. Architecture approved.',
@@ -2015,10 +2013,10 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
         hooks,
       );
 
-      expect(result.completed).toBe(10);
+      expect(result.completed).toBe(9);
       expect(result.failed).toHaveLength(0);
-      expect(handoffs).toHaveLength(10);
-      expect(log.filter(m => m.from in AGENT)).toHaveLength(10);
+      expect(handoffs).toHaveLength(9);
+      expect(log.filter(m => m.from in AGENT)).toHaveLength(9);
 
       const grokBotMsg = log.find(m => m.from === 'grokbot');
       expect(grokBotMsg?.text).toContain('VERDICT: PASS');
@@ -2044,7 +2042,7 @@ describe('E2E Requirements Suite: 4-Tier Opaque-Box Specification Verification',
         hooks,
       );
 
-      expect(result.completed).toBe(9);
+      expect(result.completed).toBe(8);
       expect(result.failed).toEqual(['cursor']);
       expect(creditFailures).toHaveLength(1);
       expect(creditFailures[0].id).toBe('cursor');

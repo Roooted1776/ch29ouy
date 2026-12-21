@@ -6,6 +6,7 @@ import { AGENT, isAgent, type AgentId } from '../data/team';
 import { useStore } from '../store';
 import { PROV, QUOTA_LABEL } from '../lib/providers';
 import { isLegacyApprovalPhrase } from '../lib/approval';
+import { isRetiredAgent, retiredAgentName } from '../lib/retired-tools';
 import { type Cover, TYPE_LABEL } from '../lib/memory';
 import { downloadFile } from '../lib/file-import';
 import BotIcon from './BotIcon';
@@ -27,7 +28,15 @@ function BotName({ id, limited, onOpen }: { id: AgentId; limited: AgentId[]; onO
 }
 
 const nameOf = (id: string) =>
-  id.startsWith('mem:') ? 'Memory' : isAgent(id) ? AGENT[id].name : id === 'owner' ? 'You' : 'Brain';
+  id.startsWith('mem:')
+    ? 'Memory'
+    : isAgent(id)
+      ? AGENT[id].name
+      : isRetiredAgent(id)
+        ? retiredAgentName(id)!
+        : id === 'owner'
+          ? 'You'
+          : 'Brain';
 
 /** Chat text with web links made clickable; they open the source in a new tab. [n] opens Brain source n. */
 function Linked({ text, cite }: { text: string; cite?: (n: number) => void }) {
@@ -369,10 +378,13 @@ export default function ChatPanel() {
           const stepCount = t.task
             ? t.steps.length
             : t.steps.length + (last ? doing.length : 0) + (showDraft && !draftIsAnswer ? 1 : 0);
-          return (
-            <section key={t.q ? `q${t.q.id}` : `t${ti}`} className="px-thread">
-              {(t.q || (ti === 0 && currentSession)) && <h3 className="px-q">{t.q ? t.q.text : currentSession?.q}</h3>}
-              {t.passes.length > 0 && (
+          const huddle = !!t.q?.text?.startsWith('Team huddle');
+          const inner = (
+            <>
+              {(t.q || (ti === 0 && currentSession)) && !huddle && (
+                <h3 className="px-q">{t.q ? t.q.text : currentSession?.q}</h3>
+              )}
+              {t.passes.length > 0 && !huddle && (
                 <ol className="px-passes" aria-label="Handoffs in chat">
                   {t.passes.map(m => (
                     <li key={m.id} style={{ '--c': colorOf(m.from) } as CSSProperties}>
@@ -539,6 +551,16 @@ export default function ChatPanel() {
                   )}
                 </div>
               )}
+            </>
+          );
+          return huddle ? (
+            <details key={t.q ? `q${t.q.id}` : `t${ti}`} className="px-thread huddle-fold">
+              <summary>{`Team chat · ${t.steps.length + (t.answer ? 1 : 0)} lines`}</summary>
+              {inner}
+            </details>
+          ) : (
+            <section key={t.q ? `q${t.q.id}` : `t${ti}`} className="px-thread">
+              {inner}
             </section>
           );
         })}

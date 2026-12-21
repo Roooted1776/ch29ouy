@@ -36,8 +36,8 @@ describe('Tier 5 Adversarial Hardening: parseStageError', () => {
   });
 
   it('correctly parses Pattern C (Agent name prefix with failure indicators)', () => {
-    const res1 = parseStageError('Perplexity: encountered an error: HTTP 429 rate limit exceeded');
-    expect(res1?.id).toBe('perplexity');
+    const res1 = parseStageError('Claude Code: encountered an error: HTTP 429 rate limit exceeded');
+    expect(res1?.id).toBe('claude');
     expect(res1?.reason).toContain('HTTP 429 rate limit exceeded');
 
     const res2 = parseStageError('Muse - stage failed: assertion error in audit');
@@ -241,8 +241,8 @@ describe('Tier 5 Adversarial Hardening: runChain Execution Loops & Error Paths',
 
     const res = await runChain('Task test', 'live-tag', call, hooks);
 
-    // 10 agents total, Cursor failed -> 9 completed, 1 failed
-    expect(res.completed).toBe(9);
+    // 9 agents total, Cursor failed -> 8 completed, 1 failed
+    expect(res.completed).toBe(8);
     expect(res.failed).toEqual(['cursor']);
 
     // onCreditFailure triggered for cursor
@@ -255,7 +255,7 @@ describe('Tier 5 Adversarial Hardening: runChain Execution Loops & Error Paths',
     expect(cursorWarn.text).toContain('Disabled · Reached Credit Quota');
 
     // Active state properly reverted to null after cursor failure
-    expect(activeStates.filter(s => s === null).length).toBe(10);
+    expect(activeStates.filter(s => s === null).length).toBe(9);
   });
 
   it('perTaskCap halts calls synchronously and notifies cleanly', async () => {

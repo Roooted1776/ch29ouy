@@ -391,7 +391,6 @@ const BOT_WORDS: [RegExp, AgentId][] = [
   [/\bgemini\b|\bjules\b/i, 'gemini'],
   [/grok bot|grokbot/i, 'grokbot'],
   [/\bgrok\b|\bxai\b/i, 'grok'],
-  [/perplexity/i, 'perplexity'],
   [/\bmuse\b/i, 'muse'],
   [/\bxcode\b/i, 'xcode'],
 ];

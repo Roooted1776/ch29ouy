@@ -8,17 +8,7 @@ export const HANDOFF_RULE =
 const CAP_RULE = ` Keep every message to ${WORD_CAP} words or fewer.`;
 
 export type Kind = 'lead' | 'hub' | 'collab' | 'audit';
-export type AgentId =
-  | 'grok'
-  | 'grokbot'
-  | 'claude'
-  | 'cursor'
-  | 'gemini'
-  | 'chatgpt'
-  | 'perplexity'
-  | 'xcode'
-  | 'muse'
-  | 'copilot';
+export type AgentId = 'grok' | 'grokbot' | 'claude' | 'cursor' | 'gemini' | 'chatgpt' | 'xcode' | 'muse' | 'copilot';
 
 export interface Agent {
   id: AgentId;
@@ -139,19 +129,6 @@ export const AGENTS: Agent[] = [
     free: 'groq',
   },
   {
-    id: 'perplexity',
-    name: 'Perplexity',
-    role: 'Search · logic',
-    kind: 'collab',
-    x: 0.2,
-    y: 0.8,
-    specialty: 'Searches sources and checks reasoning using the available context',
-    skills: ['search', 'logic', 'source quality'],
-    company: 'Perplexity',
-    provider: 'perplexity',
-    free: 'groq',
-  },
-  {
     id: 'muse',
     name: 'Muse',
     role: 'Independent audit',
@@ -177,12 +154,10 @@ export const TEAM_EDGES: [AgentId, AgentId][] = [
   ['gemini', 'muse'],
   ['muse', 'chatgpt'],
   ['muse', 'cursor'],
-  ['muse', 'perplexity'],
   ['chatgpt', 'grokbot'],
   ['cursor', 'grokbot'],
   ['muse', 'copilot'],
   ['copilot', 'grokbot'],
-  ['perplexity', 'chatgpt'],
   ['claude', 'xcode'],
   ['muse', 'claude'],
 ];
@@ -195,7 +170,6 @@ export const LIVE_ORDER: AgentId[] = [
   'claude',
   'cursor',
   'copilot',
-  'perplexity',
   'grok',
   'xcode',
   'grokbot',
@@ -214,8 +188,6 @@ const STAGE: Record<AgentId, string> = {
     'BUILDER. Produce the reasoning, writing, design or code proposal as text. Do not claim to have edited files.',
   cursor:
     'INTEGRATION REVIEW. Check the proposal for repo fit, integration risks and missing checks, using only what you were given. Do not claim to have opened files.',
-  perplexity:
-    'SOURCE CHECK. Judge source quality and what needs a citation. When you can search the web, check the key claims and give links; otherwise use only supplied material. Never invent citations; mark unsupported claims.',
   grok: 'STRATEGY REVIEW. Challenge assumptions, name risks and one option the team missed. Text review only; never claim to run code or modify files.',
   xcode:
     'PLATFORM & BUILD CHECK. Review client platforms, device targets (iOS, macOS, web, mobile, desktop), build constraints, performance and deployment feasibility. Do not claim to run builds.',
@@ -230,7 +202,6 @@ const TASK: Record<AgentId, string> = {
   chatgpt: 'Deploy the concrete step of attack and ordered plan from the reviewed handoff without executing tools.',
   claude: 'Write the requested reasoning, writing, design or code proposal without editing files.',
   cursor: 'Check repo integration risks using only the material provided.',
-  perplexity: 'Check the key claims and their sources. Search the web when you can and give links.',
   grok: 'Challenge assumptions and surface risks or alternatives without modifying code.',
   xcode: 'Review platform compatibility, device targets, build constraints, and deployment feasibility.',
   grokbot:
@@ -246,7 +217,6 @@ const VOICE: Record<AgentId, string> = {
   cursor: 'a practical engineer with no patience for fluff',
   gemini: 'curious and upbeat, spots the detail everyone skipped',
   chatgpt: 'an energetic organizer who turns chaos into a plan',
-  perplexity: 'the fact-checker whose running joke is "source?"',
   xcode: 'an Apple purist with opinions about every device',
   muse: 'a blunt, deadpan auditor',
 };
@@ -266,7 +236,6 @@ const TONE: Record<AgentId, Tone> = {
   cursor: 'serious', // a practical engineer with no patience for fluff
   gemini: 'casual', // curious and upbeat: bright and chatty
   chatgpt: 'balanced', // an energetic organizer: lively, but it lands as a plan
-  perplexity: 'balanced', // a precise fact-checker whose one running joke stays dry
   xcode: 'balanced', // an opinionated purist: firm views, delivered straight
   muse: 'serious', // a blunt, deadpan auditor: flat and clipped
 };
@@ -419,7 +388,7 @@ export function stagePrompt(
       'AUTHORITATIVE THREE-CHECK SYNTHESIS PROTOCOL (Execute in order, under 150 words total):\n' +
       '1. Check 1 Audit (Gemini): Verify requirements completeness, boundary limits, and context fidelity.\n' +
       '2. Check 2 Audit (Muse): Confirm resolution of adversarial audit risks, gaps, and contradictions.\n' +
-      '3. Check 3 Synthesis (Collective): Integrate technical contributions from ChatGPT, Claude, Cursor, Copilot, Perplexity, Grok, and Xcode into one coherent deliverable.\n' +
+      '3. Check 3 Synthesis (Collective): Integrate technical contributions from ChatGPT, Claude, Cursor, Copilot, Grok, and Xcode into one coherent deliverable.\n' +
       '4. Conflict Resolution & Blockers: Resolve any specialist disagreements; explicitly list missing or failed stages.\n' +
       `5. Authoritative Final Decision: Deliver the ${handTo} ending with an explicit verdict line:\n` +
       '   "DECISION: PASS" (if all 3 checks verify and deliverables pass) OR "DECISION: FAIL" (if any check fails or blockers remain).\n\n' +

@@ -14,7 +14,7 @@ import {
   writeAudit,
 } from './lib/cloud';
 import { applyMemorySyncPull } from './lib/memory-pull';
-import { archiveRetiredToolNodes, hasRetiredToolNode } from './lib/project-sync';
+import { applyMemoryCleanup } from './lib/brain-cleanup';
 import { blankMem, type Mem, sanitizeMem } from './lib/memory';
 import { openChannel, publish, type Hub } from './lib/share';
 import { VaultError, decryptVault, encryptVault, newSecrets, openFor, sealFor, type Secrets } from './lib/vault';
@@ -285,14 +285,15 @@ async function unlock(u: User, kek: CryptoKey) {
     notes.push(`Memory restored from the database backup (${restored} items).`);
     useStore.getState().commit(); // write it back into the encrypted vault
   }
-  // Nodes for tools Brain no longer uses are archived, reversibly, on every sign-in.
-  // Skip the full memory copy when nothing matches a retired tool title.
-  if (u.role === 'admin' && hasRetiredToolNode(useStore.getState().mem)) {
+  if (u.role === 'admin') {
     const next = structuredClone(useStore.getState().mem);
-    const cleaned = archiveRetiredToolNodes(next);
-    if (cleaned) {
+    const { archived, stale } = applyMemoryCleanup(next);
+    if (archived || stale) {
       useStore.getState().commit(m => Object.assign(m, next));
-      notes.push(`Cleaned up ${cleaned} node(s) for removed tools; they stay in the archive.`);
+      const parts: string[] = [];
+      if (archived) parts.push(`archived ${archived} junk node(s) (restorable)`);
+      if (stale) parts.push(`marked ${stale} page(s) stale`);
+      notes.push(`Brain cleanup: ${parts.join('; ')}.`);
     }
   }
   if (notes.length) useStore.setState({ status: notes.join(' ') });
