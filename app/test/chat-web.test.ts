@@ -145,21 +145,10 @@ describe('free group chat', () => {
   });
 
   it('picks speakers by relevance and personality, never the last speaker', () => {
-    const all = [
-      'grokbot',
-      'grok',
-      'claude',
-      'xcode',
-      'gemini',
-      'cursor',
-      'copilot',
-      'chatgpt',
-      'perplexity',
-      'muse',
-    ] as const;
+    const all = ['grokbot', 'grok', 'claude', 'xcode', 'gemini', 'cursor', 'copilot', 'chatgpt', 'muse'] as const;
     const none = () => 0;
     expect(pickSpeaker([...all], 'ship the iPhone app with SwiftUI', null, new Map(), none)).toBe('xcode');
-    expect(pickSpeaker([...all], 'find sources and cite them', null, new Map(), none)).toBe('perplexity');
+    expect(pickSpeaker([...all], 'find sources and cite them', null, new Map(), none)).toBe('gemini');
     expect(pickSpeaker([...all], 'ship the iPhone app', 'xcode', new Map(), none)).not.toBe('xcode');
     // nothing relevant: the chattiest register (casual) leads on a tie
     expect(['grok', 'gemini']).toContain(pickSpeaker([...all], 'hello', null, new Map(), none));

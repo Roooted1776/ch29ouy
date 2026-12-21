@@ -33,7 +33,7 @@ describe('headless agent sync script', () => {
   });
 
   it('only uses provider labels the app accepts as live tags', () => {
-    expect([...sync.LABELS].sort()).toEqual(PROVIDERS.map(p => PROV[p].label).sort());
+    expect([...sync.LABELS].sort()).toEqual([...PROVIDERS.map(p => PROV[p].label), 'Brain search'].sort());
   });
 
   it('splits long notes into 600-character parts like file import', () => {

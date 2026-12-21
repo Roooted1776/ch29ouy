@@ -21,7 +21,7 @@ export const SUPABASE_KEY = 'sb_publishable_GMDUAJrBveqvoHY8IqBmKA_bqvHhp67';
 const EMAIL_DOMAIN = 'users.redeemed.live';
 const PASS_ITER = 310_000;
 
-export const AGENT_IDS = ['grokbot', 'grok', 'claude', 'xcode', 'gemini', 'cursor', 'copilot', 'chatgpt', 'perplexity', 'muse', 'audits', 'security', 'director'];
+export const AGENT_IDS = ['grokbot', 'grok', 'claude', 'xcode', 'gemini', 'cursor', 'copilot', 'chatgpt', 'muse', 'audits', 'security', 'director'];
 const TYPES = ['concept', 'entity', 'workstream'];
 /** Provider labels the app accepts in a live tag (app/src/lib/providers.ts PROV[..].label). */
 export const LABELS = [
@@ -33,7 +33,7 @@ export const LABELS = [
   'OpenRouter (free)',
   'OpenCode Zen (free)',
   'Muse (Meta)',
-  'Perplexity',
+  'Brain search',
   'GitHub (Copilot)',
 ];
 const NOTE_PART = 600; // memories.note is capped at 600 characters; longer notes go in ":part:N" rows

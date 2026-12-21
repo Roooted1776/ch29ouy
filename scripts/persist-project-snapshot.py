@@ -20,7 +20,6 @@ TOOLS = {
     'Copilot': 'Coding assistance.',
     'Grok': 'Strategy, logic and challenge review.',
     'Muse': 'Independent audit and error finding.',
-    'Perplexity': 'Search and logic only.',
     'Xcode': 'iOS app work, builds and device testing.',
 }
 

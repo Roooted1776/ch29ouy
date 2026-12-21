@@ -1,11 +1,13 @@
-// Search: one real AI call that answers like Perplexity, with web search on where the provider has it, plus the
-// memory pages that match. The question and answer are saved as a session, so Dream learns from them later.
+// Brain search: one real AI call with web search on where the provider has it, plus matching memory pages.
+// The question and answer are saved as a session, so Dream learns from them later.
 import type { Mem } from './memory';
 import { contextBlock, indexTitles, relevant } from './retrieve';
 import { WORD_CAP } from './text';
 
+export { BRAIN_SEARCH_LABEL } from './retired-tools';
+
 export const SEARCH_SYSTEM =
-  "You are Perplexity, the search specialist on Owner's AI team, answering a direct search from Owner. " +
+  "You are Brain search on Owner's AI team, answering a direct search from Owner. " +
   'Answer the question directly first, then add the key details. Be clear and plain; no code blocks. ' +
   'Search the web when current facts matter, and end with a short "Sources:" list of the links you used. ' +
   'Use the BRAIN CONTEXT when it helps and say when you do; it may be out of date. ' +
