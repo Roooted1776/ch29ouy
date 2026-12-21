@@ -23,7 +23,7 @@ function add(mem: Mem, key: string, extra: Partial<Entry> = {}): Entry {
 describe('memory sync pull status', () => {
   it('says cleaned up N nodes when the pull only archives removed tools', () => {
     expect(formatMemorySyncStatus({ added: 0, updated: 0, sessions: 0 }, 2)).toBe(
-      'Memory sync: cleaned up 2 node(s) for removed tools; they stay in the archive.',
+      'Memory sync: cleaned up 2 archived node(s); they stay in the archive and can be restored.',
     );
   });
 
@@ -47,7 +47,7 @@ describe('applyMemorySyncPull (auth-store sync cleanup)', () => {
     const r = applyMemorySyncPull(cur, back);
     expect(r.cleaned).toBe(1);
     expect(r.r).toMatchObject({ added: 0, updated: 0, sessions: 0 });
-    expect(r.status).toBe('Memory sync: cleaned up 1 node(s) for removed tools; they stay in the archive.');
+    expect(r.status).toMatch(/cleaned up 1 archived node/);
     expect(r.bumpIdsOnly).toBe(false);
     expect(r.next.entries.map(e => e.id)).toEqual([kept.id]);
     expect(r.next.archived.map(e => e.id)).toEqual([tool.id]);

@@ -62,6 +62,9 @@ vi.mock('../src/lib/cloud', () => ({
   async readAudit() {
     return [];
   },
+  async readTaskEvents() {
+    return [];
+  },
 }));
 
 async function loginWithSeed(seed: Record<string, unknown>) {
@@ -138,7 +141,7 @@ describe('auth-store sign-in cleanup', () => {
     const st = store.useStore.getState();
     expect(st.mem.entries.map(e => e.title)).toEqual([]);
     expect(st.mem.archived.map(e => e.title)).toEqual(['Cerebras']);
-    expect(st.status).toMatch(/Cleaned up 1 node\(s\) for removed tools/);
+    expect(st.status).toMatch(/archived 1 junk node/);
   }, 30000);
 
   it('skips cleanup work when no retired tool title is present', async () => {
@@ -173,7 +176,7 @@ describe('auth-store memory sync cleanup', () => {
       await vi.advanceTimersByTimeAsync(2500);
     });
     const st = store.useStore.getState();
-    expect(st.status).toBe('Memory sync: cleaned up 1 node(s) for removed tools; they stay in the archive.');
+    expect(st.status).toMatch(/Memory sync: cleaned up 1 archived node/);
     expect(st.mem.entries.map(e => e.title)).toEqual(['Keep me']);
     expect(st.mem.archived.some(e => e.title === 'Cerebras')).toBe(true);
   }, 30000);
