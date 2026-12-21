@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { importKey as appImportKey } from '../src/lib/file-import';
 import { blankMem, sanitizeMem } from '../src/lib/memory';
 import { PROV, PROVIDERS } from '../src/lib/providers';
@@ -111,6 +111,50 @@ describe('headless agent sync script', () => {
     );
     // a commit hash is fine
     expect(sync.looksLikeKey('commit e43909470d753c2e0969eb55da91bed925027a42')).toBe(false);
+  });
+
+  it('log and done post via x-team-post-key without admin credentials or sign-in', async () => {
+    const saved = {
+      key: process.env.BRAIN_TEAM_POST_KEY,
+      name: process.env.BRAIN_ADMIN_NAME,
+      pass: process.env.BRAIN_ADMIN_PASSCODE,
+    };
+    const teamKey = 'z'.repeat(32);
+    process.env.BRAIN_TEAM_POST_KEY = teamKey;
+    delete process.env.BRAIN_ADMIN_NAME;
+    delete process.env.BRAIN_ADMIN_PASSCODE;
+    const urls: string[] = [];
+    const fetchCalls: { url: string; headers: Record<string, string> }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        urls.push(url);
+        const headers = (init?.headers || {}) as Record<string, string>;
+        fetchCalls.push({ url, headers });
+        if (url.includes('/functions/v1/task-events')) {
+          return new Response(JSON.stringify({ ok: true }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        throw new Error(`unexpected fetch: ${url}`);
+      }),
+    );
+    try {
+      await sync.main(['log', '--task', 'audit-step4', '--from', 'audits', '--to', 'security']);
+      expect(urls.some(u => u.includes('auth/v1/token'))).toBe(false);
+      const post = fetchCalls.find(c => c.url.includes('task-events'));
+      expect(post?.headers['x-team-post-key']).toBe(teamKey);
+      expect(post?.headers.authorization).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+      if (saved.key === undefined) delete process.env.BRAIN_TEAM_POST_KEY;
+      else process.env.BRAIN_TEAM_POST_KEY = saved.key;
+      if (saved.name === undefined) delete process.env.BRAIN_ADMIN_NAME;
+      else process.env.BRAIN_ADMIN_NAME = saved.name;
+      if (saved.pass === undefined) delete process.env.BRAIN_ADMIN_PASSCODE;
+      else process.env.BRAIN_ADMIN_PASSCODE = saved.pass;
+    }
   });
 
   it('reads BRAIN_TEAM_POST_KEY from the environment without exporting it', () => {

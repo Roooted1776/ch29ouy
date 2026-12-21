@@ -291,6 +291,21 @@ describe('task-events function: team post key', () => {
     for (let i = 0; i < 30; i++) expect((await call(GOOD, undefined, fake.state.teamPostKey)).status).toBe(200);
     expect((await call(GOOD, undefined, fake.state.teamPostKey)).status).toBe(429);
   });
+
+  it('treats BRAIN_TEAM_POST_KEY shorter than 32 characters as unset and returns 401', async () => {
+    fake.state.teamPostKey = 'too-short-key';
+    expect((await call(GOOD, undefined, 'too-short-key')).status).toBe(401);
+    expect(fake.state.events).toEqual([]);
+  });
+
+  it('returns 429 when global automated posts exceed 60 per minute', async () => {
+    const now = new Date().toISOString();
+    for (let i = 0; i < 60; i++)
+      fake.state.events.push({ ...GOOD, task_id: `g${i}`, created_by: null, created_at: now });
+    resetTeamPostRateLimit();
+    expect((await call({ ...GOOD, task_id: 'over-cap' }, undefined, fake.state.teamPostKey)).status).toBe(429);
+    expect(fake.state.events).toHaveLength(60);
+  });
 });
 
 describe('task-events function: Audits lows', () => {
