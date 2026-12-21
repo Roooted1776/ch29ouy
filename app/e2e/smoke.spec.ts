@@ -33,8 +33,10 @@ test('built page: set up admin, draw brain, pass System check, lock', async ({ p
   await page.waitForTimeout(2500); // let the brain settle for the picture
   await info.attach('brain.png', { body: await stage.screenshot(), contentType: 'image/png' });
 
-  // Brain-first home: chat beside the brain; settings stay closed until requested.
+  // Brain-first home: Yesterday visible; chat closed until Show chat; settings stay closed.
   await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Yesterday' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show chat' }).click();
   await expect(page.getByRole('region', { name: 'Live chat' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Admin panel' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -89,6 +91,7 @@ test('built page: set up admin, draw brain, pass System check, lock', async ({ p
     await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2 + 20, { steps: 8 });
     await page.mouse.up();
   }
+  await page.getByRole('button', { name: 'Show chat', exact: true }).click();
   await page.getByRole('button', { name: 'Hide chat', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Live chat' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Show chat', exact: true }).click();

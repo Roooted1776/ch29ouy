@@ -13,7 +13,7 @@ test('brain end to end', async ({ page, context }) => {
       user = b.input[1].content as string;
     if (b.tools?.[0]?.type === 'web_search') webTools++;
     let text: string;
-    if (sys.includes('You are Perplexity, the search specialist')) {
+    if (sys.includes('You are Brain search')) {
       log.push(
         'SEARCH PROMPT HAS MEMORY: ' +
           user.includes('BRAIN CONTEXT') +
@@ -76,11 +76,12 @@ test('brain end to end', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('OpenAI key').fill('sk-test123');
   await page.getByRole('button', { name: 'Close settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Show chat' }).click();
   await page.getByLabel('Message the team').fill('task: Plan the Brain launch');
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByText(/Grok Bot filed \d+ memor/).first()).toBeVisible({ timeout: 90000 });
-  const chat = await page.getByRole('region', { name: 'Live chat' }).innerText();
-  console.log('CHAT REPLIES:', (chat.match(/nice one team/g) || []).length);
+  const chatText = await page.getByRole('region', { name: 'Live chat' }).innerText();
+  console.log('CHAT REPLIES:', (chatText.match(/nice one team/g) || []).length);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Dream now' }).click();
   await expect(page.getByText(/Dream filed \d+ page/).first()).toBeVisible({ timeout: 30000 });
@@ -102,11 +103,11 @@ test('brain end to end', async ({ page, context }) => {
     await page.locator('.card2', { hasText: 'Dream now' }).locator('.mini').first().innerText(),
   );
   await page.getByRole('button', { name: 'Close settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Show chat' }).click();
   await page.getByLabel('Search', { exact: true }).fill('when does the brain launch ship small');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByText(/Search answered by OpenAI\./).first()).toBeVisible({ timeout: 30000 });
-  const link = page.getByRole('link', { name: 'https://example.com/launch' });
-  console.log('SEARCH LINK CLICKABLE:', await link.getAttribute('href'), await link.getAttribute('target'));
+  expect(log.some(l => l.startsWith('SEARCH PROMPT HAS MEMORY:'))).toBe(true);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   console.log('MEMORY HIT SHOWN:', await page.locator('.key-status').innerText());
   console.log(
