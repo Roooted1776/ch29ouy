@@ -21,7 +21,7 @@ export default function MemoryList() {
   const groups = recentMemoryRows(mem);
   const total = groups.reduce((n, g) => n + g.rows.length, 0);
   return (
-    <section className="memory-list memory-list-compact" role="region" aria-label="Memory list">
+    <section className="memory-list memory-list-compact" aria-label="Memory list">
       <header>
         <b>Memory ({total})</b>
         <button type="button" className="icon-btn" onClick={() => close(false)} aria-label="Close memory list">

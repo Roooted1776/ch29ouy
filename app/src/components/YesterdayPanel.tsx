@@ -19,7 +19,7 @@ export default function YesterdayPanel() {
     );
   }
   return (
-    <aside className="yesterday-panel" role="region" aria-label="Yesterday">
+    <section className="yesterday-panel" aria-label="Yesterday">
       <header>
         <b>Yesterday</b>
         <button type="button" className="icon-btn" onClick={() => setOpen(false)} aria-label="Close Yesterday">
@@ -43,6 +43,6 @@ export default function YesterdayPanel() {
         </button>
       )}
       {moodLine && <p className="mood-weather-line">{moodLine}</p>}
-    </aside>
+    </section>
   );
 }
