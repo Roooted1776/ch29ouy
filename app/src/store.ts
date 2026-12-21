@@ -1,5 +1,7 @@
 import { create } from 'zustand';
+import { applyMemoryCleanup } from './lib/brain-cleanup';
 import { archiveCommitNodes } from './lib/project-sync';
+import { queueYesterdaySessions } from './lib/yesterday';
 import { AGENT, type AgentId, isAgent } from './data/team';
 import { capWords } from './lib/text';
 import { addNote, correctEntry, deleteEntry } from './lib/learn';
@@ -23,7 +25,7 @@ import { GITHUB_ENTRY, type Keys } from './lib/keystore';
 import type { Role } from './lib/auth';
 import { DREAM_SYSTEM, applyDream, dreamPrompt, gatherInbox, parseDream } from './lib/dream';
 import { tally } from './lib/learn';
-import { SEARCH_NO_WEB, SEARCH_SYSTEM, searchMemory, searchPrompt } from './lib/search';
+import { BRAIN_SEARCH_LABEL, SEARCH_NO_WEB, SEARCH_SYSTEM, searchMemory, searchPrompt } from './lib/search';
 import { CAN_SEARCH } from './lib/providers';
 import {
   FREE_PROVIDERS,
@@ -140,6 +142,11 @@ export interface State {
   autoRotate: boolean;
   memoryOpen: boolean;
   setMemoryOpen(v: boolean): void;
+  yesterdayOpen: boolean;
+  setYesterdayOpen(v: boolean): void;
+  /** Latest mood/weather line from task_events.note (one line max). */
+  moodLine: string;
+  setMoodLine(line: string): void;
   /** The current task: its text, the reply streaming in now, how long each bot took (ms) and what really passed between them. */
   task: string;
   draft: { from: AgentId; text: string } | null;
@@ -172,7 +179,7 @@ export interface State {
   testProvider(provider?: ProviderId): Promise<void>;
   /** Run Dream: one real AI call turns the inbox into cited, linked wiki pages. */
   dream(auto?: boolean): Promise<void>;
-  /** One AI call that answers like Perplexity, with web search and matching memory. */
+  /** One AI call (Brain search) with web search and matching memory. */
   search(q: string): Promise<void>;
   dreaming: boolean;
   dreams: number;
@@ -446,6 +453,14 @@ export const useStore = create<State>()((set, get) => {
     setMemoryOpen(v) {
       set({ memoryOpen: v });
     },
+    yesterdayOpen: true,
+    setYesterdayOpen(yesterdayOpen) {
+      set({ yesterdayOpen });
+    },
+    moodLine: '',
+    setMoodLine(moodLine) {
+      set({ moodLine });
+    },
     task: '',
     draft: null,
     timing: {},
@@ -602,18 +617,18 @@ export const useStore = create<State>()((set, get) => {
       ctls.forEach(c => c.abort());
       ctls.clear();
       const web = s.live.web && CAN_SEARCH.has(pv),
-        model = s.live.models[pv] || PROV[pv].model,
-        tag = `live · ${PROV[pv].label} · ${model} · unverified`;
+        model = s.live.models[pv] || PROV[pv].model;
       const hits = s.mem.settings.useMemory === false ? [] : searchMemory(s.mem, q);
       set({
         busy: true,
         stopped: false,
         calls: s.calls + 1,
-        active: 'perplexity',
-        status: `Searching with ${PROV[pv].label}${web ? ' and the web' : ''}…`,
+        active: null,
+        status: `${BRAIN_SEARCH_LABEL} with ${PROV[pv].label}${web ? ' and the web' : ''}…`,
       });
       say({ from: 'owner', tag: '', text: '🔎 ' + q });
       if (hits.length) say({ from: 'brain', tag: 'page', text: 'From memory: ' + hits.map(e => e.title).join(' · ') });
+      const tag = `live · ${BRAIN_SEARCH_LABEL} · ${model} · unverified`;
       const ctl = new AbortController();
       ctls.add(ctl);
       try {
@@ -626,11 +641,11 @@ export const useStore = create<State>()((set, get) => {
           maxTokens: 700,
           web,
           signal: ctl.signal,
-          onDelta: t => set({ draft: { from: 'perplexity', text: clean(t) } }),
+          onDelta: t => set({ draft: { from: 'grokbot', text: clean(t) } }),
         });
         const text = clean(r.text.trim());
         if (!text) throw new Error(r.why ? `no text (${r.why})` : 'an empty reply');
-        say({ from: 'perplexity', tag, text });
+        say({ from: 'brain', tag, text });
         set(x => ({
           tin: x.tin + r.tin,
           tout: x.tout + r.tout,
@@ -651,7 +666,7 @@ export const useStore = create<State>()((set, get) => {
               learned: false,
               msgs: [
                 { from: 'owner', tag: '', text: q },
-                { from: 'perplexity', tag, text: text.slice(0, 4000) },
+                { from: 'brain', tag, text: text.slice(0, 4000) },
               ],
             };
             m.sessions.push(sess);
@@ -679,8 +694,15 @@ export const useStore = create<State>()((set, get) => {
       }
       const s = get();
       if (s.dreaming || s.busy || s.incognito) return;
-      if (!s.mem.inbox.length) {
-        if (!auto) set({ status: 'Dream: the inbox is empty, so there is nothing new to file.' });
+      get().commit(m => {
+        queueYesterdaySessions(m, Date.now());
+      });
+      if (!get().mem.inbox.length) {
+        if (!auto)
+          set({
+            status:
+              'Dream: nothing is queued (add a key to file inbox items, or wait for yesterday’s sessions to land).',
+          });
         return;
       }
       // Dream has its own small budget, apart from the task calls
@@ -726,7 +748,7 @@ export const useStore = create<State>()((set, get) => {
           const out = applyDream(m, plan, gatherInbox(m), Date.now());
           made = out.pages.length;
           t = out.t;
-          // each new or updated page rides from the brain's hub to its own dot
+          applyMemoryCleanup(m);
           out.pages.forEach((e, i) =>
             addPulse('brain', 'mem:' + e.id, TYPE_COLOR[e.type], { dur: HOME_MS, delay: i * HOME_GAP_MS }),
           );

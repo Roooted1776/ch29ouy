@@ -125,7 +125,7 @@ export async function readAudit(limit = 60, d: Db = db()): Promise<AuditEvent[]>
 export async function readTaskEvents(limit = 200, d: Db = db()): Promise<import('./team-board').TaskEvent[]> {
   const { data, error } = await d
     .from('task_events')
-    .select('id, created_at, task_id, step, from_agent, to_agent, status')
+    .select('id, created_at, task_id, step, from_agent, to_agent, status, note')
     .order('created_at', { ascending: false })
     .limit(limit);
   if (error) throw new CloudError(`The team board could not be read: ${why(error)}`);

@@ -8,6 +8,8 @@ import ChatPanel from './ChatPanel';
 import FlowPane from './FlowPane';
 import MemoryList, { MemoryPage } from './MemoryList';
 import SearchBar from './SearchBar';
+import YesterdayPanel from './YesterdayPanel';
+import { readTaskEvents } from '../lib/cloud';
 
 const BrainScene = lazy(() => import('./BrainScene'));
 
@@ -37,7 +39,7 @@ export default function Home() {
     inspectBot = useStore(s => s.inspectBot);
   const admin = user?.role === 'admin';
   const [settingsOpen, setSettingsOpen] = useState(false),
-    [chatOpen, setChatOpen] = useState(true);
+    [chatOpen, setChatOpen] = useState(false);
   const status = useStore(s => s.status);
   // the Handoffs bar shows only when there is a handoff to list
   const hasFlow = useStore(s => (s.viewing?.flow || s.flow).length > 0);
@@ -86,6 +88,19 @@ export default function Home() {
     }, 5000);
     return () => clearInterval(t);
   }, [admin, ready]);
+  useEffect(() => {
+    if (!admin || !globalThis.location?.protocol.startsWith('http')) return;
+    const load = () =>
+      readTaskEvents(40)
+        .then(rows => {
+          const line = rows.map(r => r.note?.trim()).find(Boolean) || '';
+          useStore.getState().setMoodLine(line.slice(0, 80));
+        })
+        .catch(() => undefined);
+    void load();
+    const t = setInterval(load, 5 * 60 * 1000);
+    return () => clearInterval(t);
+  }, [admin]);
   return (
     <div className={'home single brain-first' + (chatOpen ? '' : ' chat-hidden')}>
       <section className="workspace" aria-label="Visualization">
@@ -95,6 +110,7 @@ export default function Home() {
               <BrainScene />
             </Suspense>
           </Boundary>
+          {admin && <YesterdayPanel />}
           {admin && <SearchBar />}
           {admin && <MemoryList />}
           {admin && <MemoryPage />}
@@ -114,6 +130,11 @@ export default function Home() {
             </svg>
           </button>
           <div className="view-tools">
+            {admin && (
+              <button type="button" onClick={() => useStore.getState().setMemoryOpen(true)} aria-label="Open memory list">
+                Memory
+              </button>
+            )}
             {admin && (
               <button
                 type="button"

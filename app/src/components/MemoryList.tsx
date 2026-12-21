@@ -1,17 +1,9 @@
 import { AGENT } from '../data/team';
 import { TYPE_LABEL, plainNote, type Entry, type Mem } from '../lib/memory';
+import { formatListEt, recentMemoryRows } from '../lib/yesterday';
 import { useMem, useStore } from '../store';
 import { Detail } from './MemoryPanel';
 
-const stamp = (ts: number) => {
-  try {
-    return new Date(ts).toISOString().slice(0, 16).replace('T', ' ');
-  } catch {
-    return 'unknown';
-  }
-};
-
-/** The bot behind a memory: the first teammate who spoke in the session it came from. */
 function botOf(mem: Mem, e: Entry): string {
   const ref = e.sources.find(s => s.kind === 'session' && s.ref)?.ref,
     ses = ref ? mem.sessions.find(x => x.id === ref) : undefined,
@@ -19,63 +11,69 @@ function botOf(mem: Mem, e: Entry): string {
   return from ? AGENT[from as keyof typeof AGENT].name : '—';
 }
 
-/** Opens when the middle of the brain is clicked: every memory, newest first. */
+/** Compact middle list: last 7 ET days, centered card. */
 export default function MemoryList() {
   const open = useStore(s => s.memoryOpen),
     close = useStore(s => s.setMemoryOpen),
     select = useStore(s => s.select),
     mem = useMem();
   if (!open) return null;
-  const rows = [...mem.entries].sort((a, b) => b.created - a.created);
+  const groups = recentMemoryRows(mem);
+  const total = groups.reduce((n, g) => n + g.rows.length, 0);
   return (
-    <section className="memory-list" aria-label="Memory list">
+    <section className="memory-list memory-list-compact" role="region" aria-label="Memory list">
       <header>
-        <b>Memory ({rows.length})</b>
+        <b>Memory ({total})</b>
         <button type="button" className="icon-btn" onClick={() => close(false)} aria-label="Close memory list">
           ×
         </button>
       </header>
       <div className="memory-rows">
-        <table>
-          <thead>
-            <tr>
-              <th>Date and time</th>
-              <th>Name</th>
-              <th>Description</th>
-              <th>Type</th>
-              <th>Bot</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(e => (
-              <tr key={e.id}>
-                <td>{stamp(e.created)}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="link"
-                    onClick={() => {
-                      select(e.id);
-                      close(false);
-                    }}
-                  >
-                    {e.title}
-                  </button>
-                </td>
-                <td>{plainNote(e.note)}</td>
-                <td>{TYPE_LABEL[e.type]}</td>
-                <td>{botOf(mem, e)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {rows.length === 0 && <p>No memories yet.</p>}
+        {groups.map(g => (
+          <section key={g.day} className="memory-day">
+            <h4 className="memory-day-h">{g.day}</h4>
+            <table>
+              <thead>
+                <tr>
+                  <th>Time (ET)</th>
+                  <th>Name</th>
+                  <th>Description</th>
+                  <th className="col-type">Type</th>
+                  <th className="col-bot">Bot</th>
+                </tr>
+              </thead>
+              <tbody>
+                {g.rows.map(e => (
+                  <tr key={e.id}>
+                    <td>{formatListEt(e.seen || e.created)}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() => {
+                          select(e.id);
+                          close(false);
+                        }}
+                      >
+                        {e.title}
+                      </button>
+                    </td>
+                    <td className="one-line">{plainNote(e.note)}</td>
+                    <td className="col-type">{TYPE_LABEL[e.type]}</td>
+                    <td className="col-bot">{botOf(mem, e)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ))}
+        {total === 0 && <p>No memories in the last week.</p>}
       </div>
     </section>
   );
 }
 
-/** The open memory page (Perplexity Brain style), over the brain while a memory is selected (Owner, Nov 1 2026). */
+/** The open memory page over the brain while a memory is selected. */
 export function MemoryPage() {
   const selected = useStore(s => s.selected),
     viewSession = useStore(s => s.viewSession),
