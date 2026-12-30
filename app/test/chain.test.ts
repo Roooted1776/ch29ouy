@@ -34,7 +34,7 @@ describe('live chain', () => {
     expect(chainFor('write a plan')).toEqual(['gemini', 'muse', 'chatgpt', 'claude', 'grokbot']);
     expect(chainFor('ship the iPhone app')).toEqual(['gemini', 'muse', 'xcode', 'grokbot']);
     expect(chainFor('fix the bug in the repo')).toEqual(['gemini', 'muse', 'claude', 'cursor', 'copilot', 'grokbot']);
-    expect(chainFor('find sources and cite them')).toEqual(['gemini', 'muse', 'perplexity', 'grokbot']);
+    expect(chainFor('find sources and cite them')).toEqual(['gemini', 'muse', 'claude', 'grokbot']);
     expect(chainFor('what are the risks of this strategy?')).toEqual(['gemini', 'muse', 'grok', 'grokbot']);
     expect(chainFor('plan the iOS code fix, cite sources and flag security risks')).toEqual([
       'gemini',
@@ -43,7 +43,6 @@ describe('live chain', () => {
       'claude',
       'cursor',
       'copilot',
-      'perplexity',
       'grok',
       'xcode',
       'grokbot',
@@ -51,7 +50,7 @@ describe('live chain', () => {
   });
   it('names one owner: the best skill fit, or Claude Code when nothing matches', () => {
     expect(routeTask('ship the iPhone app').owner).toBe('xcode');
-    expect(routeTask('find sources and cite them').owner).toBe('perplexity');
+    expect(routeTask('find sources and cite them').owner).toBe('claude');
     expect(routeTask('hello there').owner).toBe('claude');
     expect(routeTask('hello there').bots).toEqual(['gemini', 'muse', 'claude', 'grokbot']);
     // the owner is switched off: the next best fit owns it, and an off bot never runs
@@ -85,15 +84,15 @@ describe('live chain', () => {
       h,
       { brainContext: 'BRAIN CONTEXT: x', brainContextShort: 'BRAIN CONTEXT: short' },
     );
-    expect(r.completed).toBe(10);
+    expect(r.completed).toBe(9);
     expect(prompts[1]).toContain('HANDOFF FROM Gemini');
-    expect(prompts[9]).toContain('HANDOFF FROM Gemini');
-    expect(prompts[9]).toContain('HANDOFF FROM Xcode');
-    expect(prompts[9]).toMatch(/FINAL SITUATION REPORT/);
+    expect(prompts[8]).toContain('HANDOFF FROM Gemini');
+    expect(prompts[8]).toContain('HANDOFF FROM Xcode');
+    expect(prompts[8]).toMatch(/FINAL SITUATION REPORT/);
     expect(prompts[0]).toContain('BRAIN CONTEXT');
     expect(prompts.every(p => p.includes('BRAIN CONTEXT'))).toBe(true); // every agent reads memory
     expect(prompts[1]).toContain('BRAIN CONTEXT: short');
-    expect(prompts[9]).toContain('BRAIN CONTEXT');
+    expect(prompts[8]).toContain('BRAIN CONTEXT');
     // Upstream milestone propagation to intermediate stages
     // Cursor (stage 4) receives Claude's proposal as incoming, plus Gemini and Muse in upstream progress
     expect(prompts[4]).toContain('HANDOFF FROM Claude Code');
@@ -106,7 +105,7 @@ describe('live chain', () => {
     expect(prompts[7]).toContain('Gemini - Check 1 Context & Requirements');
     expect(hand[0]).toBe('owner>gemini');
     expect(hand).toContain('xcode>grokbot');
-    expect(log.filter(m => m.tag === 'live · OpenAI · m').length).toBe(10);
+    expect(log.filter(m => m.tag === 'live · OpenAI · m').length).toBe(9);
   });
   it('a failed stage is marked failed and never filled with made-up text', async () => {
     const { h, log } = hooks();
@@ -170,7 +169,7 @@ describe('live chain', () => {
       h,
     );
     expect(r.failed).toEqual(['muse']);
-    expect(r.completed).toBe(9);
+    expect(r.completed).toBe(8);
     expect(creditFails).toHaveLength(1);
     expect(creditFails[0].bot).toBe('muse');
     expect(creditFails[0].err).toContain('quota reached');
@@ -194,11 +193,11 @@ describe('live chain', () => {
       'live · OpenAI · m',
       async (_s, u) => {
         step++;
-        if (step === 9) {
+        if (step === 8) {
           // Xcode fails with 500 internal error
           throw new Error('Build daemon crashed: code 500');
         }
-        if (step === 10) {
+        if (step === 9) {
           lastGrokBotPrompt = u;
           return { text: 'Summary of results.\nDECISION: PASS', why: '' };
         }
@@ -207,7 +206,7 @@ describe('live chain', () => {
       h,
     );
     expect(r.failed).toEqual(['xcode']);
-    expect(r.completed).toBe(9);
+    expect(r.completed).toBe(8);
     // Grok Bot was called with Xcode's failure status in handoffs
     expect(lastGrokBotPrompt).toContain('HANDOFF STATUS FOR Xcode:');
     expect(lastGrokBotPrompt).toContain('Build daemon crashed');

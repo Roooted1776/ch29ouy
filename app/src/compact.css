@@ -77,7 +77,7 @@ strong {
 /* Chat open: a full-height side panel about the width of the Claude in Chrome side panel (Owner, Nov 3 2026).
    Chat closed: the chat is gone and the brain takes the whole width, refitting itself (lib/scene-camera). */
 .home.single.brain-first {
-  grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 440px) !important;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 24vw, 360px) !important;
 }
 .home.single.brain-first.chat-hidden {
   grid-template-columns: minmax(0, 1fr) !important;
@@ -711,6 +711,13 @@ body,
   .search-bar button {
     height: 28px !important;
     padding: 2px 10px;
+  }
+  /* Yesterday sits under the top search row so they do not overlap. */
+  .yesterday-panel,
+  .yesterday-tab {
+    top: calc(max(2px, env(safe-area-inset-top, 0px)) + 38px) !important;
+    left: 3px !important;
+    width: min(360px, calc(100vw - 6px)) !important;
   }
   .view-tools button {
     height: 32px !important;

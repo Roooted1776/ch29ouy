@@ -43,7 +43,6 @@ export function buildChainDigest(milestones: StageMilestone[]): string {
       else if (m.id === 'chatgpt') roleLabel = 'Check 3 Strategy & Execution Plan';
       else if (m.id === 'cursor') roleLabel = 'Check 3 Code & Repo Fit';
       else if (m.id === 'copilot') roleLabel = 'Check 3 Code Review & Refinements';
-      else if (m.id === 'perplexity') roleLabel = 'Check 3 Citations & Fact Check';
       else if (m.id === 'grok') roleLabel = 'Check 3 Contrarian Challenges';
       else if (m.id === 'xcode') roleLabel = 'Check 3 Platform & Build Feasibility';
 
@@ -65,9 +64,9 @@ const SKILL_RE: Partial<Record<AgentId, RegExp>> = {
     /\b(code|coding|repo|repository|bug|bugs|fix|refactor|integration|merge|branch|pr|pull request|commit|diff)\b/i,
   copilot:
     /\b(code|coding|repo|repository|bug|bugs|fix|refactor|function|review the code|code review|lint|typescript|javascript|python)\b/i,
-  perplexity:
-    /\b(source|sources|cite|citation|citations|research|fact|facts|fact-check|verify|evidence|link|links|news|latest|current|study|studies|compare)\b/i,
   grok: /\b(risk|risks|risky|strategy|threat|threats|security|assumption|assumptions|tradeoff|trade-off|option|options|should we|decide|decision)\b/i,
+  gemini:
+    /\b(source|sources|cite|citation|citations|research|fact|facts|fact-check|verify|evidence|link|links|news|latest|current|study|studies|compare|document|documents|context)\b/i,
   chatgpt:
     /\b(plan|plans|roadmap|steps|schedule|organi[sz]e|synthesi[sz]e|summari[sz]e|summary|tool|tools|workflow)\b/i,
 };

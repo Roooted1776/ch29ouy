@@ -43,7 +43,7 @@ export const BANTER_FIRST_DELAY_MS = 5_000;
 export const BANTER_GAP_MS = 20_000;
 export const BANTER_GAP_SPREAD_MS = 20_000;
 /** Quiet time between two huddles: the team talks every now and then, not back to back (Owner, Oct 31 2026). */
-export const BANTER_SESSION_GAP_MS = 10 * 60_000; // (Nov 1 2026: save credits)
+export const BANTER_SESSION_GAP_MS = 20 * 60_000; // idle huddles stay out of the default view
 /** Most teammate lines after the lead reply to one Owner chat message: a free group room (Owner, Nov 3 2026). */
 export const SIDE_CHAT_PER_MESSAGE = 4;
 

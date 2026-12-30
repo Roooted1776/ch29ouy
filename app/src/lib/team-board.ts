@@ -20,6 +20,7 @@ export interface TaskEvent {
   from_agent: string;
   to_agent: string;
   status: 'start' | 'handoff' | 'done' | 'error' | string;
+  note?: string | null;
 }
 
 /** Fixed, plain titles shown on the board, keyed by task_id. Written for the board, not copied from anywhere. */
@@ -50,7 +51,6 @@ const SEAT_NAMES: Record<string, string> = {
   cursor: 'Cursor',
   copilot: 'Copilot',
   chatgpt: 'ChatGPT',
-  perplexity: 'Perplexity',
   muse: 'Muse',
   audits: 'Audits',
   security: 'Security',

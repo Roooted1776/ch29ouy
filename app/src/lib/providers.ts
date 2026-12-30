@@ -10,7 +10,6 @@ export type ProviderId =
   | 'openrouter'
   | 'opencode'
   | 'muse'
-  | 'perplexity'
   | 'github';
 export interface Provider {
   label: string;
@@ -76,13 +75,6 @@ export const PROV: Record<ProviderId, Provider> = {
     color: '#ff5fb8',
     roles: 'Muse',
   },
-  perplexity: {
-    label: 'Perplexity',
-    model: 'sonar',
-    hint: 'key starts with pplx-',
-    color: '#22d3ee',
-    roles: 'Perplexity',
-  },
   github: {
     label: 'GitHub (Copilot)',
     model: 'gpt-4o',
@@ -108,7 +100,6 @@ const CHAT_URL: Partial<Record<ProviderId, string>> = {
   openrouter: 'https://openrouter.ai/api/v1/chat/completions',
   opencode: 'https://opencode.ai/zen/v1/chat/completions',
   muse: 'https://api.meta.ai/v1/chat/completions',
-  perplexity: 'https://api.perplexity.ai/chat/completions',
   github: 'https://models.inference.ai.azure.com/chat/completions',
 };
 const isChat = (p: ProviderId) => p in CHAT_URL;
@@ -176,7 +167,7 @@ function httpMessage(status: number, body: string, key: string) {
 
 /** Build the request for one provider. Exported for tests. */
 /** Providers whose own API can search the web. Checked Oct 2026 against each company's docs; see WEB_TOOL. */
-export const CAN_SEARCH = new Set<ProviderId>(['anthropic', 'openai', 'xai', 'google', 'groq', 'perplexity']);
+export const CAN_SEARCH = new Set<ProviderId>(['anthropic', 'openai', 'xai', 'google', 'groq']);
 /** True when this provider and model really get a web search tool from buildRequest (Groq only on gpt-oss models). */
 export const canSearch = (p: ProviderId, model: string): boolean =>
   CAN_SEARCH.has(p) && (p !== 'groq' || /gpt-oss/i.test(model));

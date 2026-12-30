@@ -27,8 +27,8 @@ describe('tasks list', () => {
           ['gemini', 'grokbot', 40],
         ],
       ),
-      sess('s2', 'Review risks', { gemini: { s: 'done' }, perplexity: { s: 'failed' } }, [
-        { from: 'brain', text: 'Perplexity did not finish: HTTP 429. Nothing was made up in its place.', tag: 'page' },
+      sess('s2', 'Review risks', { gemini: { s: 'done' }, muse: { s: 'failed' } }, [
+        { from: 'brain', text: 'Muse did not finish: HTTP 429. Nothing was made up in its place.', tag: 'page' },
       ]),
       sess('s3', 'Summarise', {
         gemini: { s: 'done' },

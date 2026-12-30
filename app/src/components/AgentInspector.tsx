@@ -18,7 +18,6 @@ const DOCTRINE: Record<AgentId, { stage: string; action: string }> = {
     stage: 'Integration Review · Repo Fit',
     action: 'Validates repository integration and verifies minimal diffs',
   },
-  perplexity: { stage: 'Source Check · Citations', action: 'Verifies citations and flags ungrounded assertions' },
   grok: { stage: 'Strategy Review · Challenges', action: 'Probes assumptions and spots counter-perspectives' },
   xcode: { stage: 'Platform Check · iOS & Devices', action: 'Validates device requirements and build configurations' },
   grokbot: {

@@ -101,12 +101,12 @@ describe('Adversarial Stress Test: buildChainDigest', () => {
     // Extreme string length stress test (100k characters)
     const largeText = 'Word '.repeat(20000);
     const largeMilestone: StageMilestone = {
-      id: 'perplexity',
-      name: 'Perplexity',
+      id: 'gemini',
+      name: 'Gemini',
       text: largeText,
     };
     const largeDigest = buildChainDigest([largeMilestone]);
-    expect(largeDigest.startsWith('[Perplexity - Check 3 Citations & Fact Check]')).toBe(true);
+    expect(largeDigest.startsWith('[Gemini - Check 1 Context & Requirements]')).toBe(true);
     expect(largeDigest.length).toBeGreaterThan(100000);
   });
 
@@ -118,7 +118,6 @@ describe('Adversarial Stress Test: buildChainDigest', () => {
       { id: 'claude', name: 'Claude Code', text: 'Claude notes', failed: false },
       { id: 'cursor', name: 'Cursor', text: 'Cursor notes', failed: true },
       { id: 'copilot', name: 'GitHub Copilot', text: 'Copilot notes', failed: false },
-      { id: 'perplexity', name: 'Perplexity', text: 'Perplexity notes', failed: false },
       { id: 'grok', name: 'Grok', text: 'Grok notes', failed: true },
       { id: 'xcode', name: 'Xcode', text: 'Xcode notes', failed: false },
       { id: 'grokbot', name: 'Grok Bot', text: 'Grok Bot notes', failed: false },
@@ -132,7 +131,6 @@ describe('Adversarial Stress Test: buildChainDigest', () => {
     expect(digest).toContain('[Claude Code - Check 3 Builder Architecture Proposal]\nClaude notes');
     expect(digest).toContain('[Cursor - Check 3 Code & Repo Fit [INCOMPLETE/FAILED]]\nCursor notes');
     expect(digest).toContain('[GitHub Copilot - Check 3 Code Review & Refinements]\nCopilot notes');
-    expect(digest).toContain('[Perplexity - Check 3 Citations & Fact Check]\nPerplexity notes');
     expect(digest).toContain('[Grok - Check 3 Contrarian Challenges [INCOMPLETE/FAILED]]\nGrok notes');
     expect(digest).toContain('[Xcode - Check 3 Platform & Build Feasibility]\nXcode notes');
     expect(digest).toContain('[Grok Bot - Specialist Note]\nGrok Bot notes');
@@ -195,7 +193,7 @@ describe('Adversarial Stress Test: stagePrompt Contracts', () => {
       '2. Check 2 Audit (Muse): Confirm resolution of adversarial audit risks, gaps, and contradictions.',
     );
     expect(grokPrompt).toContain(
-      '3. Check 3 Synthesis (Collective): Integrate technical contributions from ChatGPT, Claude, Cursor, Copilot, Perplexity, Grok, and Xcode into one coherent deliverable.',
+      '3. Check 3 Synthesis (Collective): Integrate technical contributions from ChatGPT, Claude, Cursor, Copilot, Grok, and Xcode into one coherent deliverable.',
     );
     expect(grokPrompt).toContain(
       '4. Conflict Resolution & Blockers: Resolve any specialist disagreements; explicitly list missing or failed stages.',
@@ -380,7 +378,7 @@ describe('Adversarial Stress Test: Full 10-Agent Chain Execution & Error Recover
       },
     );
 
-    expect(result.completed).toBe(10);
+    expect(result.completed).toBe(9);
     expect(result.failed).toEqual([]);
 
     // Check captured prompts order
@@ -408,14 +406,14 @@ describe('Adversarial Stress Test: Full 10-Agent Chain Execution & Error Recover
     }
 
     // Verify Stage 9 (Grok Bot)
-    expect(capturedPrompts[9].user).toContain('AUTHORITATIVE THREE-CHECK SYNTHESIS PROTOCOL');
-    expect(capturedPrompts[9].user).toContain('INCOMING HANDOFFS FROM ENTIRE TEAM (COLLECT & REVIEW FIRST):');
-    expect(capturedPrompts[9].user).toContain('HANDOFF FROM Gemini:');
-    expect(capturedPrompts[9].user).toContain('HANDOFF FROM Muse:');
-    expect(capturedPrompts[9].user).toContain('HANDOFF FROM Claude Code:');
-    expect(capturedPrompts[9].user).toContain('HANDOFF FROM Xcode:');
+    expect(capturedPrompts[8].user).toContain('AUTHORITATIVE THREE-CHECK SYNTHESIS PROTOCOL');
+    expect(capturedPrompts[8].user).toContain('INCOMING HANDOFFS FROM ENTIRE TEAM (COLLECT & REVIEW FIRST):');
+    expect(capturedPrompts[8].user).toContain('HANDOFF FROM Gemini:');
+    expect(capturedPrompts[8].user).toContain('HANDOFF FROM Muse:');
+    expect(capturedPrompts[8].user).toContain('HANDOFF FROM Claude Code:');
+    expect(capturedPrompts[8].user).toContain('HANDOFF FROM Xcode:');
     // Notice: Grok Bot receives empty chainDigest because incoming contains all full handoffs
-    expect(capturedPrompts[9].user).not.toContain('UPSTREAM CHAIN DIGEST:');
+    expect(capturedPrompts[8].user).not.toContain('UPSTREAM CHAIN DIGEST:');
 
     // Prompt length scaling: ensure no exponential explosion
     const promptLengths = capturedPrompts.map(p => p.user.length);
@@ -454,8 +452,8 @@ describe('Adversarial Stress Test: Full 10-Agent Chain Execution & Error Recover
       hooks,
     );
 
-    // 9 stages completed, 1 failed (muse)
-    expect(result.completed).toBe(9);
+    // 8 stages completed, 1 failed (muse)
+    expect(result.completed).toBe(8);
     expect(result.failed).toEqual(['muse']);
 
     // ChatGPT (Stage 2) should receive Muse marked as failed in its digest
@@ -496,7 +494,7 @@ describe('Adversarial Stress Test: Full 10-Agent Chain Execution & Error Recover
       hooks,
     );
 
-    expect(result.completed).toBe(9);
+    expect(result.completed).toBe(8);
     expect(result.failed).toEqual(['claude']);
     expect(creditFailures).toHaveLength(1);
     expect(creditFailures[0].id).toBe('claude');

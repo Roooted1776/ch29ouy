@@ -229,6 +229,11 @@ export function applyDream(m: Mem, plan: DreamPlan, cites: Cite[], now: number):
   }
   const done = new Set(cites.map(c => c.item));
   m.inbox = m.inbox.filter(i => !done.has(i));
+  for (const c of cites) {
+    if (c.item.kind !== 'session') continue;
+    const sess = m.sessions.find(x => x.id === c.item.ref);
+    if (sess) sess.learned = true;
+  }
   m.lastDream = now;
   return { t, pages };
 }

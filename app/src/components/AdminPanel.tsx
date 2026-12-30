@@ -95,7 +95,7 @@ export default function AdminPanel() {
           <Switch
             on={live.web}
             set={v => s.setLive({ web: v })}
-            label="Bots can search the web (Anthropic, OpenAI, Google, xAI, Groq, Perplexity)"
+            label="Bots can search the web (Anthropic, OpenAI, Google, xAI, Groq)"
           />
           <select
             aria-label="Provider"
@@ -393,7 +393,7 @@ export default function AdminPanel() {
       <div className="cards">
         <Card
           title="Memory"
-          hint="Works like Perplexity Brain: tasks, files, GitHub and your corrections wait in an inbox. Dream (one AI call) turns them into linked pages that cite their sources. It runs by itself about once an hour; you never need to press anything."
+          hint="Tasks, files, GitHub and your corrections wait in an inbox. Dream (one AI call) turns them into linked pages that cite their sources. It runs by itself about once an hour; you never need to press anything."
         >
           <p className="mini">
             Inbox: {mem.inbox.length} waiting · {mem.entries.length} pages · last Dream{' '}

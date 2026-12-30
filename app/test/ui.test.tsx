@@ -9,6 +9,10 @@ vi.mock('../src/components/BrainScene', () => ({
   default: ({ locked }: { locked?: boolean }) => <div data-testid="brain" data-locked={String(!!locked)} />,
 }));
 
+async function openChat(u: ReturnType<typeof userEvent.setup>) {
+  await u.click(screen.getByRole('button', { name: /Show chat/i }));
+}
+
 // Fake backend only: no test sends credentials or traffic to the real project.
 const server = vi.hoisted(() => ({
   users: [] as { id: string; name: string; role: 'admin'; password: string; wrap: any }[],
@@ -73,6 +77,9 @@ vi.mock('../src/lib/cloud', () => ({
   },
   resetMirror() {},
   async readAudit() {
+    return [];
+  },
+  async readTaskEvents() {
     return [];
   },
 }));
@@ -235,6 +242,7 @@ describe('who can do what', () => {
     render(<App />);
     expect(await screen.findByRole('main', { name: 'Brain view' })).toBeTruthy();
     expect(screen.queryAllByRole('tab')).toEqual([]);
+    await openChat(u);
     expect(screen.getByLabelText('Message the team')).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Admin panel' })).toBeNull();
     await u.click(screen.getByRole('button', { name: /^Settings$/ }));
@@ -259,6 +267,7 @@ describe('who can do what', () => {
     const { u, App, store } = await asRole('admin');
     render(<App />);
     expect(await screen.findByRole('main', { name: 'Brain view' })).toBeTruthy();
+    await openChat(u);
     act(() => {
       store.useStore.setState({
         log: [{ id: 1, from: 'claude', tag: 'live · test', text: 'Here is the plan.' }],
@@ -288,6 +297,7 @@ describe('who can do what', () => {
     const { u, App, store } = await asRole('admin');
     render(<App />);
     expect(await screen.findByRole('main', { name: 'Brain view' })).toBeTruthy();
+    await openChat(u);
     const { mkEntry } = await import('../src/lib/memory');
     act(() => {
       const mem = structuredClone(store.useStore.getState().mem);
@@ -458,8 +468,10 @@ describe('who can do what', () => {
       cover: { claude: { s: 'done' }, cursor: { s: 'done' }, grokbot: { s: 'done' } },
     };
     const { App } = await asRole('admin', { sessions: [pastSession] });
+    const u = userEvent.setup();
     render(<App />);
     expect(await screen.findByRole('main', { name: 'Brain view' })).toBeTruthy();
+    await openChat(u);
     const chat = screen.getByRole('region', { name: 'Live chat' });
     expect(within(chat).getByText(/Build the orbital station/)).toBeTruthy();
     expect(within(chat).getByText('Analyzing requirements for the station.')).toBeTruthy();

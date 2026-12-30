@@ -150,8 +150,8 @@ describe('a real task, streamed', () => {
     await useStore.getState().send('task: plan the iOS code fix, cite sources and flag security risks');
     const s = useStore.getState();
 
-    // The chain continued despite Muse failing: Gemini (1) + ChatGPT..Xcode..GrokBot (8 more) + Dream filing (1) = 11 calls
-    expect(failingFetch).toHaveBeenCalledTimes(11);
+    // The chain continued despite Muse failing: Gemini (1) + 7 more bots + GrokBot + Dream filing (1) = 10 calls
+    expect(failingFetch).toHaveBeenCalledTimes(10);
     expect(s.busy).toBe(false);
 
     // Muse is marked failed with error note

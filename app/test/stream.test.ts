@@ -64,9 +64,6 @@ const EVENTS: Record<ProviderId, unknown[]> = {
   get muse() {
     return this.groq;
   },
-  get perplexity() {
-    return this.groq;
-  },
   get github() {
     return this.groq;
   },
@@ -112,10 +109,9 @@ describe('streaming replies', () => {
       openrouter: 'https://openrouter.ai/api/v1/chat/completions',
       opencode: 'https://opencode.ai/zen/v1/chat/completions',
       muse: 'https://api.meta.ai/v1/chat/completions',
-      perplexity: 'https://api.perplexity.ai/chat/completions',
       github: 'https://models.inference.ai.azure.com/chat/completions',
     };
-    for (const p of ['openrouter', 'opencode', 'muse', 'perplexity', 'github'] as ProviderId[]) {
+    for (const p of ['openrouter', 'opencode', 'muse', 'github'] as ProviderId[]) {
       const r = buildRequest({ provider: p, ...base, model: 'm' }, true);
       expect(r.url).toBe(urls[p]);
       expect(r.headers.authorization).toBe('Bearer k-123');
@@ -123,7 +119,7 @@ describe('streaming replies', () => {
       expect((r.body as any).stream).toBe(true);
     }
   });
-  for (const p of ['anthropic', 'openai', 'xai', 'google', 'groq', 'muse', 'perplexity', 'github'] as ProviderId[])
+  for (const p of ['anthropic', 'openai', 'xai', 'google', 'groq', 'muse', 'github'] as ProviderId[])
     it(`${p}: text grows as it arrives and the totals are kept`, async () => {
       const seen: string[] = [];
       const r = await callModel({ provider: p, ...base, fetchImpl: sse(EVENTS[p]) as any, onDelta: t => seen.push(t) });

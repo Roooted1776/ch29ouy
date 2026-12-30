@@ -21,7 +21,6 @@ export const PERSONA: Record<AgentId, { warmth: number; energy: number; trait: s
   cursor: { warmth: 0, energy: 0.1, trait: 'practical and impatient with fluff, shows care by being useful' },
   gemini: { warmth: 0.4, energy: 0.6, trait: 'endlessly curious, gets excited about small details' },
   chatgpt: { warmth: 0.4, energy: 0.5, trait: 'cheerful organizer who turns every mess into a list in its head' },
-  perplexity: { warmth: 0, energy: -0.1, trait: 'careful and dry, asks "source?" and means it kindly' },
   xcode: { warmth: -0.1, energy: -0.1, trait: 'a purist with firm opinions, soft spot for well-made things' },
   muse: { warmth: -0.3, energy: -0.2, trait: 'deadpan and blunt, secretly fond of the team' },
 };
