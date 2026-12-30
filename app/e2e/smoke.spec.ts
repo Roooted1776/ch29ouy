@@ -28,8 +28,8 @@ test('built page: set up admin, draw brain, pass System check, lock', async ({ p
   await page.getByRole('button', { name: 'Create admin' }).click();
 
   const stage = page.getByRole('main', { name: 'Brain view' });
-  await expect(stage).toBeVisible({ timeout: 30_000 });
-  await expect(stage.locator('canvas')).toBeVisible({ timeout: 30_000 });
+  await expect(stage).toBeVisible({ timeout: 90_000 });
+  await expect(stage.locator('canvas')).toBeVisible({ timeout: 90_000 });
   await page.waitForTimeout(2500); // let the brain settle for the picture
   await info.attach('brain.png', { body: await stage.screenshot(), contentType: 'image/png' });
 

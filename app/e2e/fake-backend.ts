@@ -82,6 +82,7 @@ export async function fakeBackend(context: BrowserContext) {
     }
     if (url.pathname === '/rest/v1/audit_log') return send([]);
     // Persistent memory mirror: admin only (matches production RLS).
+    if (url.pathname === '/rest/v1/task_events') return send([]);
     if (
       url.pathname === '/rest/v1/projects' ||
       url.pathname === '/rest/v1/memories' ||
